@@ -9,3 +9,6 @@ screenshots/
 .grok/preview.log
 .grok/preview.pid
 .grok/og-pending
+
+__pycache__/
+.ipynb_checkpoints/
