@@ -318,3 +318,121 @@ def scale_side(cfg: dict, side: str, stat: str, factor: float) -> dict:
         if t["side"] == side:
             new = with_scaled(new, tid, stat, factor)
     return new
+
+
+def merge(parts: list[Summary]) -> Summary:
+    outcomes = np.concatenate([p.outcomes for p in parts])
+    return Summary(
+        trials=int(sum(p.trials for p in parts)),
+        counts={k: int(sum(p.counts[k] for p in parts)) for k in OUTCOMES},
+        outcomes=outcomes,
+        nato_remaining=np.concatenate([p.nato_remaining for p in parts]),
+        rf_remaining=np.concatenate([p.rf_remaining for p in parts]),
+        salvos=np.concatenate([p.salvos for p in parts]),
+        detected=[d for p in parts for d in p.detected],
+    )
+
+
+def _run_chunk(args):
+    cfg, trials, seedseq = args
+    return run(cfg, trials, np.random.default_rng(seedseq))
+
+
+def _pool(workers):
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor
+    return ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("spawn"))
+
+
+def run_parallel(cfg: dict, trials: int, seed: int, workers: int | None = None, chunks: int = 8) -> Summary:
+    """Split the run into a fixed number of independent PCG64 streams.
+
+    The result depends only on (seed, chunks), not on the number of workers,
+    so a run is reproducible on any machine.
+    """
+    import os
+    workers = workers or os.cpu_count() or 1
+    children = np.random.SeedSequence(seed).spawn(chunks)
+    sizes = [trials // chunks + (1 if i < trials % chunks else 0) for i in range(chunks)]
+    tasks = [(cfg, n, ss) for n, ss in zip(sizes, children) if n]
+    if workers == 1:
+        return merge([_run_chunk(t) for t in tasks])
+    with _pool(workers) as ex:
+        return merge(list(ex.map(_run_chunk, tasks)))
+
+
+PROB_STATS = ("missilePh", "pds", "ecm", "sensors", "signature")
+POS_STATS = ("damagePoints", "missileDmg")
+
+
+@dataclass
+class Uncertainty:
+    """Spread of platform parameters around their nominal values.
+
+    Probabilities are logit-normal, positive quantities are lognormal. Each
+    parameter has a side-wide common factor (shared technology / doctrine /
+    data-source error) plus an individual per-platform term, so parameters of
+    one side are correlated rather than drawn independently. Medians of the
+    probabilities and means of the positive quantities equal nominal values.
+    """
+
+    logit_common: float = 0.3
+    logit_individual: float = 0.3
+    log_common: float = 0.10
+    log_individual: float = 0.15
+
+
+def factor_names() -> list[tuple[str, str]]:
+    return [(side, stat) for side in ("nato", "rf") for stat in PROB_STATS + POS_STATS]
+
+
+def sample_config(base: dict, unc: Uncertainty, rng: np.random.Generator) -> tuple[dict, np.ndarray]:
+    cfg = copy.deepcopy(base)
+    names = factor_names()
+    z = rng.standard_normal(len(names))
+    common = dict(zip(names, z))
+    for t in cfg["templates"].values():
+        for stat in PROB_STATS:
+            p = min(1 - 1e-3, max(1e-3, t[stat]))
+            x = math.log(p / (1 - p)) + unc.logit_common * common[(t["side"], stat)] + unc.logit_individual * rng.standard_normal()
+            t[stat] = 1 / (1 + math.exp(-x))
+        for stat in POS_STATS:
+            s2 = unc.log_common ** 2 + unc.log_individual ** 2
+            e = unc.log_common * common[(t["side"], stat)] + unc.log_individual * rng.standard_normal()
+            t[stat] = t[stat] * math.exp(e - s2 / 2)
+    return cfg, z
+
+
+def _epistemic_task(args):
+    base, unc, inner, seedseq = args
+    rng = np.random.default_rng(seedseq)
+    cfg, z = sample_config(base, unc, rng)
+    s = run(cfg, inner, rng)
+    return s.rate("nato_win"), s.rate("rf_win"), s.rate("lethal_draw"), z
+
+
+def run_epistemic(base: dict, unc: Uncertainty, outer: int, inner: int, seed: int, workers: int | None = None) -> dict:
+    """Nested Monte Carlo: outer loop over parameter sets, inner loop over battles."""
+    import os
+    workers = workers or os.cpu_count() or 1
+    children = np.random.SeedSequence(seed).spawn(outer)
+    tasks = [(base, unc, inner, ss) for ss in children]
+    if workers == 1:
+        res = [_epistemic_task(t) for t in tasks]
+    else:
+        with _pool(workers) as ex:
+            res = list(ex.map(_epistemic_task, tasks, chunksize=max(1, outer // (workers * 8))))
+    return {
+        "nato": np.array([r[0] for r in res]),
+        "rf": np.array([r[1] for r in res]),
+        "lethal": np.array([r[2] for r in res]),
+        "factors": np.array([r[3] for r in res]),
+        "names": factor_names(),
+        "inner": inner,
+    }
+
+
+def spearman(x: np.ndarray, y: np.ndarray) -> float:
+    rx = np.argsort(np.argsort(x))
+    ry = np.argsort(np.argsort(y))
+    return float(np.corrcoef(rx, ry)[0, 1])
