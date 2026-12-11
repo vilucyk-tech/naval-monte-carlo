@@ -1,0 +1,25 @@
+{
+  "name": "naval-monte-carlo",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22"
+    }
+  },
+  "postCreateCommand": "pip install --user -r notebooks/requirements.txt ipykernel && npm ci --no-audit --no-fund",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "Contact",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["notebooks/analysis.ipynb", "README.md"]
+    },
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-toolsai.jupyter"]
+    }
+  }
+}
