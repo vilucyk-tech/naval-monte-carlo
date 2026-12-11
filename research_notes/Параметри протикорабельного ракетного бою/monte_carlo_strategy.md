@@ -1,322 +1,275 @@
-# Monte Carlo Simulation in Defence Strategy and Commercial Risk Management: Methodological Lessons for a Naval Combat Model
+# Monte Carlo and Stochastic Simulation in Naval and Maritime Strategy: Methodological Lessons for a Naval Combat Model
 
-Scope note: research conducted December 2026 with web search and fetch. Every factual claim carries an inline source. Claims I could not source are listed under "Gaps". Inferences (my own reasoning) are kept separate from cited findings.
+Scope note: researched in December 2026. At the user's request the scope is limited to the **maritime/naval theatre**:
+- naval force planning and campaign analysis
+- naval missile defence and magazine depth
+- naval acquisition (shipbuilding) risk
+- naval logistics and sea lines of communication (SLOCs)
+- maritime commercial risk (war-risk insurance, routing)
+
+General business uses (finance VaR, oil reserves, generic project risk, catastrophe models) are dropped. The exceptions are brief methodological borrowings, flagged as such.
+
+Every factual claim has an inline source. Unsourced items are under "Gaps". My own reasoning is under "Inferences".
 
 ---
 
-## Q1. Documented defence use cases of Monte Carlo / stochastic simulation, with outcomes
+## Q1. Documented naval use cases of Monte Carlo / stochastic simulation, with outcomes
 
 ### Takeaway
-In defence, stochastic simulation is used routinely for missile-defence inventory sizing, naval salvo analysis, force-level and cost analysis, and acquisition cost/schedule risk (NASA/DoD JCL). The best-documented lesson is that expected-value (deterministic) answers systematically under-size forces and budgets, because they ignore the spread. At the same time, DoD's large campaign-modelling enterprise (the "Analytic Agenda", later "Support for Strategic Analysis") was criticised by RAND and GAO as too detailed, opaque and weak on uncertainty, and was disbanded in 2011.
+Naval analysis uses stochastic simulation for four things:
+- salvo exchanges (stochastic Hughes/Armstrong models)
+- layered air and missile defence and interceptor inventory sizing
+- campaign wargames repeated over many iterations (CSIS Taiwan)
+- combat logistics
+
+The most consistent documented lesson is that planning to the mean undersizes magazines and forces. In RAND's layered-defence simulation, an inventory sized to the expected value ran out in 43% of campaigns. Armstrong showed that average salvo outcomes "can be highly misleading". Real Red Sea operations (2023–25) confirmed both the magazine-depth problem and a roughly 2-interceptors-per-threat expenditure rate.
 
 ### Cited Findings
 
-**Missile defence / naval salvo combat (most directly transferable)**
-- RAND MR-390, a multilayer missile-defence methodology, ran 100 simulated campaigns of 64 objects each (6,400 object simulations) under a 1/2/7 shoot-look-shoot doctrine with SSPk = 1/2. The expected-value optimum was 254 interceptors. In the simulation, that inventory **ran short in 43 of 100 campaigns**, which RAND called "a 43 percent chance of catastrophic failure". Getting 90% confidence of not running out needed about 286 interceptors, with most of the extra going to the last layer. The 90th-percentile requirement for layer 3 was 1.2× the expected value — [RAND MR-390](https://www.rand.org/content/dam/rand/pubs/monograph_reports/2005/RAND_MR390.pdf)
-- The same RAND report gives the closed-form probability of no survivors for n layers: P0(W) = [1 − Π(1−SSPk_i)^S_i]^W. Worked example: two layers with SSPk 0.75 and 0.5, shots 1 and 5, against 8 warheads gives 0.939 — [RAND MR-390](https://www.rand.org/content/dam/rand/pubs/monograph_reports/2005/RAND_MR390.pdf)
-- Armstrong (2005) built a stochastic version of Hughes' salvo model, with means, variances and outcome probabilities simple enough for a spreadsheet. He found that deterministic and stochastic models give similar *average* survivors, but "this average by itself can be highly misleading with respect to the likely outcomes of the battle". He also found that a navy's preference for variability and for offensive versus defensive armament depends on whether it fights from strength or weakness — [Armstrong, Operations Research 2005](https://pubsonline.informs.org/doi/10.1287/opre.1040.0195)
-- Kesler, Lucas and Sanchez (NPS, WSC 2019) data-farmed a simulation of Armstrong's stochastic salvo model. They used designed experiments over thousands of input combinations, with factors such as A, B ∈ [9, 18] ships, ASMs per ship 2–4, p_hit 0.5–1.0, SAMs per ship 1–2, p_intercept 0.5–1.0, and losses per hit 0.25–0.5. They fitted regression and partition-tree metamodels, and found strong interaction terms such as ForceRatio×SAMs and SAMs×p_intercept. They concluded that "analysts should directly use the simulation rather than resorting to approximate closed-form solutions" — [Kesler, Lucas & Sanchez, WSC 2019](https://www.informs-sim.org/wsc19papers/238.pdf)
-- Lucas and McGunnigle (NPS) used a disaggregated stochastic Hughes model over 120 scenarios. They argued that simple models have benefits. For symmetric forces, the dominant variables were firepower minus defensive power, and staying power. Even a one-ship numerical advantage gave Blue "a substantial and consistent advantage" — [Lucas & McGunnigle, "When Is Model Complexity Too Much?"](https://calhoun.nps.edu/server/api/core/bitstreams/dec28b25-befb-41f8-96dc-ea6c86ecb610/content)
-- An NPS thesis on hypervelocity-projectile salvo defence ran 144 scenario configurations (salvo sizes 25–100, HVP p_hit 10–30%, burst 3 or 5) with **500 replications each** "to account for the stochastic nature of the simulation". It reported munitions expended, kills per weapon and ship survivability — [NPS thesis (Calhoun)](https://calhoun.nps.edu/server/api/core/bitstreams/98f4ddd3-8956-4297-95ac-6fd0b2444a77/content)
-- Recent work continues the line. Examples are an INFORMS Operations Research 2025 model of hard and soft defence against sequential aerial threats, with a frontier of expected leakers against interceptor expenditure ([Operations Research 2025](https://pubsonline.informs.org/doi/10.1287/opre.2024.1025)), and an AIAA 2026 full-factorial Monte Carlo of multi-salvo and shoot-look-shoot doctrines ([AIAA 2026](https://arc.aiaa.org/doi/10.2514/6.2026-4383)). DRDC (Canada) uses a fast decision-tree firing-strategy model "to complement physics-based Monte Carlo models for investigating task group air defence" — [Young, DRDC 2023](https://www2.cms.math.ca/Reunions/ete23/res/pdf/amt-dpjy.pdf)
+**Salvo combat models**
+- Hughes' 1995 salvo model is deterministic and "provides no information about the distribution of outcomes". Armstrong made it stochastic by turning fixed inputs into random variables. NPS data-farmed a simulation of Armstrong's model across thousands of designed input combinations:
+  - Factors and ranges: A, B = 9–18 ships; ASMs per ship 2–4; p_hit 0.5–1.0; SAMs per ship 1–2; p_intercept 0.5–1.0; losses per hit 0.25–0.5 with SD 0.1–0.2.
+  - Strong interactions were found, for example ForceRatio×SAMs and SAMs×p_intercept.
+  - The authors concluded that "analysts should directly use the simulation rather than resorting to approximate closed-form solutions".
 
-**Force planning / campaign analysis**
-- DoD Directive 8260.1 (2002) created the "analytic agenda" after the 2001 QDR. It later became Support for Strategic Analysis (SSA). In 2011 the CAPE director **disbanded campaign modelling** because it was "expensive, opaque, difficult to explain because of its dependence on complex models, inflexible, and weak in dealing with uncertainty" — [RAND RR-1469 (Davis 2016)](http://www.rand.org/content/dam/rand/pubs/research_reports/RR1400/RR1469/RAND_RR1469.pdf)
-- RAND (Davis 2016) found that SSA was "too detailed, precluding more far-reaching analysis addressing uncertainty". It "uncritically accepts the services' programs of record". RAND recommended low-resolution analysis that stresses flexibility, adaptiveness and robustness ("FARness"). It also argued that complexity, opaqueness and failure to address uncertainty are not *inherent* in campaign models — [RAND RR-1469 summary](https://www.rand.org/pubs/research_reports/RR1469.html); [full report](http://www.rand.org/content/dam/rand/pubs/research_reports/RR1400/RR1469/RAND_RR1469.pdf)
-- GAO-19-385 (2019) found that SSA products were "cumbersome and inflexible". Its analysis "does not significantly deviate from services' programmed force structures or test key assumptions", and DoD lacked joint capability to compare force-structure options — [GAO-19-385](https://www.gao.gov/products/gao-19-385)
-- Davis, quoted by the US Army War College: defence leaders "have not been well served by analysis that suppresses uncertainty". The same source notes that SSA is absent from the memoirs of Rumsfeld, Gates and Panetta — [USAWC Strategic Insights](https://media.defense.gov/2023/Apr/25/2003208209/-1/-1/0/3523.PDF)
-- RAND (Davis 2014) recommends evaluating capabilities against "a spanning set of test-case scenarios, rather than any single scenario". It also recommends mixing simple and complex models, human gaming and historical analysis — [RAND RR-482](https://www.rand.org/pubs/research_reports/RR482.html)
-- RAND's report for the Royal Australian Navy notes that force levels for new systems are typically generated with "operational- and campaign-level models, typically stochastic", and that cost models can be stochastic or deterministic — [RAND RR-A1849-1](https://www.rand.org/content/dam/rand/pubs/research_reports/RRA1800/RRA1849-1/RAND_RRA1849-1.pdf)
-- NATO SAS-093 guidance on risk-based strategic planning says analysis "should outline what the effect of the different uncertainties could be on the planning objectives" — [NATO STO-TR-SAS-093](https://publications.sto.nato.int/publications/STO%20Technical%20Reports/STO-TR-SAS-093-Part-I/$$TR-SAS-093-Part-I-ALL.pdf)
+  [Kesler, Lucas & Sanchez, WSC 2019](https://www.informs-sim.org/wsc19papers/238.pdf)
+- Armstrong (2005) derived the means, variances and outcome probabilities of a stochastic salvo model. Deterministic and stochastic models give similar *average* survivors, "but this average by itself can be highly misleading with respect to the likely outcomes of the battle". A navy's preference for variability, and for offensive versus defensive armament, depends on whether it fights from strength or weakness — [Armstrong, Operations Research 2005](https://pubsonline.informs.org/doi/10.1287/opre.1040.0195)
+- Lucas and McGunnigle (NPS) disaggregated Hughes' model into individual ships with random targeting and ran 120 symmetric scenarios. The main drivers of the average outcome were firepower minus defensive power, and staying power. A one-ship advantage gave Blue "a substantial and consistent advantage". They argue for simple models when information is limited — [Lucas & McGunnigle, "When Is Model Complexity Too Much?"](https://calhoun.nps.edu/server/api/core/bitstreams/dec28b25-befb-41f8-96dc-ea6c86ecb610/content)
+- CSBA's *Taking Back the Seas* sizes anti-surface salvos deterministically. It notes that collaborative munitions such as LRASM let a salvo "only need[] to be large enough to accommodate losses overall", not per aimpoint — [CSBA, Taking Back the Seas](https://csbaonline.org/wp-content/uploads/2026/03/Taking_Back_the_Seas_WEB.pdf)
 
-**Acquisition cost/schedule risk (JCL)**
-- NASA NPR 7120.5E requires a Joint Cost and Schedule Confidence Level (JCL) for projects over $250M at KDP-C. Projects are budgeted at **70% JCL**, with a floor of 50% for the Management Agreement. A Decision Authority approving anything below 70% must document the justification — [NASA CEH Appendix J](https://www.nasa.gov/wp-content/uploads/2020/11/ceh_appj.pdf)
-- The JCL is the probability that cost ≤ target AND schedule ≤ target. It is shown as a cost–schedule scatter plot of simulation iterations, and it is "valid only for plan the inputs are based on, and represents a snapshot in time" — [NASA 2018 JCL briefing](https://ntrs.nasa.gov/api/citations/20180003513/downloads/20180003513.pdf)
-- Outcomes:
-  - NASA's FY14 performance report claimed that JCL "has improved cost performance", with less variation from baseline than under earlier policies — [NASA FY14 MPAR](https://www.nasa.gov/wp-content/uploads/2018/02/754125main_12-NASA_FY14_MP508-pt3.pdf)
-  - The NASA OIG (2015/2018) found the JCL "is not a one-stop solution". It was unevenly applied. It does not address "unknown/unknowns" or root causes such as funding instability and underestimated technical complexity. NASA "routinely leaves out risks 'external' to the project", such as launch vehicles and international partners — [NASA OIG CT-18-002](https://oig.nasa.gov/wp-content/uploads/2024/02/CT-18-002.pdf)
-  - The OIG also found there was "little rationale for budgeting projects at the 70 percent confidence level other than prior practice". A 2012 study supported 70% for portfolios through the portfolio effect, but said it may be less appropriate for single-project programmes such as JWST, SLS and Orion — [NASA OIG IG-15-024](https://oig.nasa.gov/wp-content/uploads/2024/02/IG-15-024.pdf)
-  - JWST was rebaselined in 2011 at a **66% JCL**. It later grew to $9.7B, 95% over its 2009 baseline, and in 2020 had an estimated 12% chance of meeting its March 2021 launch date — [NASA FY14 MPAR](https://www.nasa.gov/wp-content/uploads/2018/02/754125main_12-NASA_FY14_MP508-pt3.pdf); [GAO-20-405](https://www.gao.gov/assets/gao-20-405.pdf)
-  - Earlier, GAO (2004) found that none of 10 NASA programmes reviewed had done uncertainty analysis. All expressed estimates as point values, "which implies certainty" — [GAO-04-642](https://www.gao.gov/assets/gao-04-642.pdf)
-- The Air Force rule of thumb, quoted by NASA, gives typical early-programme coefficients of variation: 35–45% for space and software, 25–35% for aircraft, and 10–20% for large electronics procurements. The CV serves as a sanity check on how wide the S-curve is — [NASA 2018 JCL briefing](https://ntrs.nasa.gov/api/citations/20180003513/downloads/20180003513.pdf)
+**Layered missile defence and magazine depth**
+- RAND MR-390 is a layered missile defence study, not naval-specific but directly analogous to a ship's layered air defence.
+  - It simulated 100 campaigns × 64 objects under a 1/2/7 shoot-look-shoot doctrine with SSPk = 0.5.
+  - The expected-value optimum of 254 interceptors **ran short in 43 of 100 campaigns**, "a 43 percent chance of catastrophic failure".
+  - 90% confidence needed about 286 interceptors (P90/mean = 1.1 overall and 1.2 for the last layer). Most of the extra was needed in the final layer.
+  - It also gives the closed form P0(W) = [1 − Π(1−SSPk_i)^S_i]^W.
 
-**Logistics**
-- An NPS wargame logistics tool (LogWarS) deliberately used expected values because the input data for distributions was poor. The author admitted that "a truly analytical simulation would use distributions… and after multiple replications the answers would be fit with confidence intervals", and that "more detail does not imply more accuracy or fidelity but does require much more data" — [NPS LogWarS thesis](https://files.core.ac.uk/download/pdf/36727679.pdf)
-- RAND (2024) notes that combat-support and logistics analysis is needed to explore force-structure trade-offs, but has been done only "on an ad hoc basis" in the Department of the Air Force — [RAND PE-A3238-1](https://www.rand.org/content/dam/rand/pubs/perspectives/PEA3200/PEA3238-1/RAND_PEA3238-1.pdf)
+  [RAND MR-390](https://www.rand.org/content/dam/rand/pubs/monograph_reports/2005/RAND_MR390.pdf)
+- NPS hypervelocity-projectile (HVP) ship-defence study: 144 scenario configurations (salvo sizes 25/50/75/100 missiles; HVP p_hit 10/20/30%; bursts of 3 or 5), **each replicated 500 times** "to account for the stochastic nature of the simulation". Outputs were munitions expended, kills per weapon and ship survivability — [NPS thesis](https://calhoun.nps.edu/server/api/core/bitstreams/98f4ddd3-8956-4297-95ac-6fd0b2444a77/content)
+- DRDC Canada uses a decision-tree firing-strategy method that finds the Pareto boundary of hit probability against missile expenditure for naval task-group air defence. It is used "to complement physics-based Monte Carlo models" — [Young, DRDC 2023](https://www2.cms.math.ca/Reunions/ete23/res/pdf/amt-dpjy.pdf)
+- Two NPS-funded models of hard-kill and soft-kill defence against sequential threats evaluate efficient frontiers of expected leakers against expected interceptor expenditure — [Operations Research 2025](https://pubsonline.informs.org/doi/10.1287/opre.2024.1025). A 2026 AIAA study ran a full-factorial Monte Carlo comparing single-salvo, shoot-look-shoot and multi-salvo doctrines — [AIAA 2026](https://arc.aiaa.org/doi/10.2514/6.2026-4383)
+
+**Real-world calibration data (Red Sea 2023–25)**
+- Between October 2023 and January 2025, US Navy ships fired **120 SM-2, 80 SM-6, and 20 ESSM plus SM-3**, and 160 5-inch rounds, in about 380 engagements against Houthi drones and missiles. VADM McLane said "we're at about two rounds per incoming missile", consistent with WWII rates — [Stars and Stripes](https://www.stripes.com/branches/navy/2025-01-16/houthis-navy-red-sea-missiles-drones-16500246.html); [TWZ](https://www.twz.com/news-features/navy-just-disclosed-how-many-of-each-of-its-surface-to-air-missiles-it-fired-during-red-sea-fight); [Military.com](https://www.military.com/daily-news/2025/01/15/navys-fight-red-sea-used-220-missiles-officials-say-thats-changing.html)
+- The Eisenhower CSG (November 2023 to June 2024) launched **155 Standard Missiles** and 135 TLAMs from VLS. Its aircraft used about 60 air-to-air missiles and 420 air-to-surface weapons — [US Navy, July 2024](https://www.navy.mil/Press-Office/News-Stories/display-news/Article/3838261/unprecedented-dwight-d-eisenhower-carrier-strike-group-returns-from-combat-depl). An earlier figure of "more than 100 Standard and Tomahawk" is in [USNI Proceedings, July 2024](https://www.usni.org/magazines/proceedings/2024/july/ike-carrier-strike-group-and-red-sea-crisis)
+- INDOPACOM commander Adm. Paparo said Red Sea expenditure "did directly affect the magazine depth here in IndoPaCom" — [USNI Proceedings, March 2025](http://www.usni.org/magazines/proceedings/2025/march/us-naval-aviation-and-weapons-year-review). Bryan Clark (Hudson) estimated more than $1B in interceptors expended — [Task & Purpose](https://taskandpurpose.com/news/navy-missiles-red-sea)
+- An RSDI analysis names "missile magazine capacity" as the main vulnerability, because VLS cells cannot be reloaded at sea and standard doctrine fires more than one interceptor per threat. It lists VLS capacities: Arleigh Burke 90–96 cells, Daring/Horizon 48, Bergamini FREMM 16. It also gives unit costs: SM-2 Block IIIC about $2.5M, SM-6 $4.2–8.5M, ESSM about $1.5M, Aster 30 about $2M. The US Navy tested TRAM at-sea VLS reloading in October 2024 — [RSDI 2025](https://rsdi.ae/en/publications/the-red-sea-shipping-crisis-a-window-into-the-strengths-and-vulnerabilities-of-todays-naval-defense)
+
+**Fleet and campaign analysis (Pacific / Taiwan)**
+- CSIS *The First Battle of the Next War* (2023) ran a Taiwan invasion wargame **24 times**. In base iterations:
+  - The US "typically los[t] two carriers and 10 to 20 large surface combatants".
+  - Average losses across the three base iterations were US 17 ships, Japan 26, and China 138 major ships (86 amphibious).
+  - In pessimistic scenarios, US aircraft losses rose to 484 (base 270).
+  - In 21 of 24 iterations China landed in the south.
+
+  [CSIS 2023 report](https://csis-website-prod.s3.amazonaws.com/s3fs-public/publication/230109_Cancian_FirstBattle_NextWar.pdf?VersionId=XlDrfCUHet8OZSOYW_9PWx3xtc0ScGHn); [CSIS summary](https://www.csis.org/analysis/first-battle-next-war)
+- CSIS *Lights Out?* (2025) on a Taiwan blockade ran **26 iterations**: 19 fixed-escalation iterations plus 5 free-play, with sensitivity variants along the diagonals of the escalation matrix. It reported losses, cargo throughput and economic impact instead of winners. In one convoy-escort iteration, the US and Taiwan lost "over a hundred merchant ships" — [CSIS Lights Out? report](https://csis-website-prod.s3.amazonaws.com/s3fs-public/2025-07/250730_Cancian_Taiwan_Blockade.pdf); [CSIS launch transcript](https://www.csis.org/analysis/lights-out-wargaming-blockade-taiwan); [Small Wars Journal](https://smallwarsjournal.com/2025/08/02/lights-out-wargaming-a-chinese-blockade-of-taiwan-csis)
+- A critique of the early CSIS reporting: headline figures such as "twenty American warships" convey "a false level of precision". The games "are illustrative, not predictive", and results depend on assumptions such as no nuclear use and access to Japanese bases — [US-China Perception Monitor](https://uscnpm.org/analysis/wargaming-taiwan-how-to-understand-recent-findings)
+- The USMC "Agile" wargames ran 4 iterations of an *Assassin's Mace* Taiwan module with light, medium and heavy MLR packages — [USNI Proceedings, November 2022](http://www.usni.org/magazines/proceedings/2022/november/agile-wargames-can-test-force-design-part-1)
+- DoD-wide: the joint campaign-modelling enterprise (the 2002 "Analytic Agenda", later SSA) was disbanded by CAPE in 2011 as "expensive, opaque… inflexible, and weak in dealing with uncertainty". Its scenarios included mission-level naval problems "how to defend aircraft carriers" — [RAND RR-1469](http://www.rand.org/content/dam/rand/pubs/research_reports/RR1400/RR1469/RAND_RR1469.pdf). GAO-19-385 found that SSA analysis does "not significantly deviate from services' programmed force structures or test key assumptions" — [GAO-19-385](https://www.gao.gov/products/gao-19-385)
+- RAND (Davis 2014) recommends testing against "a spanning set of test-case scenarios, rather than any single scenario" — [RAND RR-482](https://www.rand.org/pubs/research_reports/RR482.html). RAND's work for the Royal Australian Navy says force levels for new naval systems are usually generated by "operational- and campaign-level models, typically stochastic" — [RAND RR-A1849-1](https://www.rand.org/content/dam/rand/pubs/research_reports/RRA1800/RRA1849-1/RAND_RRA1849-1.pdf)
 
 ### Inferences
-- The RAND MR-390 interceptor result is the closest published analogue to a naval air-defence magazine model. Sizing to the mean gave roughly a 43% failure rate. A naval anti-ship missile model should therefore report magazine-exhaustion probability and P90 interceptor demand, not just mean leakers.
-- Armstrong's finding (same mean, very different outcome distributions) justifies reporting full outcome distributions, such as P(≥1 ship lost) and P(mission kill), rather than expected losses alone.
-- The SSA history argues for a transparent, low-to-moderate-resolution naval model with explicit scenario spanning. A single detailed baseline scenario is the wrong design.
+- MR-390, Armstrong and the Red Sea data together support four design choices for the naval anti-ship missile model:
+  - **(a)** Report P(magazine exhaustion) and P90 interceptor demand, not just mean leakers.
+  - **(b)** Calibrate a baseline shots-per-threat of about 2. This is an empirical anchor from the Red Sea against relatively unsophisticated threats.
+  - **(c)** Treat finite VLS capacity with no at-sea reload as a hard constraint.
+  - **(d)** Report full distributions of ships lost.
+- CSIS-style iteration counts (24–26) are wargame replications, not Monte Carlo. They cannot support percentile claims. A computer Monte Carlo should be run in the thousands per design point, and the two kinds of evidence should be presented as complementary.
 
 ### Gaps
-- I found no public CNA report with documented Monte Carlo outcomes in naval combat. CNA work exists but was not surfaced by search.
-- I could not find a WSARA (2009) clause requiring disclosure of confidence levels for MDAP cost estimates. I recall such a requirement, but it is unverified here.
-- I found no documented after-the-fact validation of a naval salvo Monte Carlo against real combat (e.g. Falklands, Moskva 2022, Red Sea 2023–25).
-- Intelligence forecasting by Monte Carlo is sparsely documented publicly. Only verbal-probability standards were found (see Q4).
+- I found no public CNA naval Monte Carlo study with documented outcomes, and no public validation of a salvo Monte Carlo against historical engagements (Falklands 1982, *Moskva* 2022, Red Sea).
+- Per-engagement Pk and leaker statistics for the Red Sea are not public. Only aggregate expenditure is known.
 
 ---
 
-## Q2. Commercial use cases: project cost risk, finance, energy reserves, insurance, marine war risk
+## Q2. Naval acquisition (shipbuilding) cost and schedule risk analysis
 
 ### Takeaway
-Commercial practice has the most mature conventions for *reporting* Monte Carlo results: P10/P50/P90 (SPE-PRMS), S-curves with contingency at a chosen confidence (AACE, GAO), exceedance-probability curves and AAL (catastrophe models), and tail metrics (Basel moved from VaR to Expected Shortfall). Its failures (VaR in 2008, catastrophe models in Katrina) came from tail dependence and un-modelled perils, not from the Monte Carlo arithmetic itself.
+Navy shipbuilding cost estimates use Monte Carlo risk analysis to produce S-curves and confidence levels. GAO repeatedly found Navy ships budgeted **below 50% confidence**: Columbia at 45% for the class, CVN 79 below 50%. GAO's best practice is to budget at the mean, which is about the 55–65% level. Navy cost guidance recommends the "risk-adjusted mean" at about 50–60%. Correlation between cost elements is the key methodological issue in this literature. The Navy and joint handbooks set a default of 0.3.
 
 ### Cited Findings
-
-**Project cost / schedule risk (AACE, GAO)**
-- AACE RP 57R-09 integrates cost and schedule risk by Monte Carlo on a resource-loaded CPM schedule. It has three purposes: (1) the probability of finishing on or before the date and on or under the cost; (2) the contingency needed for a chosen confidence; (3) identifying which risks drive overruns. It models risks as **risk drivers** (multiplicative factors applied to all linked activities) rather than discrete additive days — [AACE 57R-09](https://web.aacei.org/docs/default-source/toc/toc_57r-09.pdf)
-- AACE PGD-02 limits plain range estimating (3-point distributions on line items; RP 118R-21) to inherent uncertainty on well-defined projects. It says this method is "not to be used alone when there are significant (critical) project-specific risks" — [AACE PGD-02](https://library.aacei.org/pgd02/pgd02.shtml); [AACE 41R-08](https://web.aacei.org/docs/default-source/toc/toc_41r-08.pdf)
-- GAO's Cost Guide sets out 7 steps for a credible S-curve:
-  1. Define distributions per element.
-  2. **Account for correlation.**
-  3. Run Monte Carlo.
-  4. Identify the probability of the point estimate.
-  5. Recommend contingency for the desired confidence.
-  6. Phase the results into then-year dollars.
-  7. Run a risk management plan.
-
-  [DOE summary of GAO-09-3SP](https://www.energy.gov/documents/gaobestpracticesmatrixtoemrequiredstandardpractices04122010pdf); [NASA 2018](https://ntrs.nasa.gov/api/citations/20180003513/downloads/20180003513.pdf)
-- GAO: "Decision-makers choose the level of confidence at which to set the budget"; contingency = estimate at the chosen percentile minus the point estimate — [GAO-20-195G](https://www.gao.gov/assets/gao-20-195g.pdf)
-
-**Energy reserves (SPE-PRMS)**
-- PRMS definitions are exceedance probabilities: 1P (low estimate) = P90, "at least a 90% probability" that recovered quantities equal or exceed it; 2P = P50; 3P = P10 — [SPE PRMS Guidelines 2011](https://www.spe.org/industry/docs/PRMS_Guidelines_Nov2011.pdf)
-- PRMS: "probabilities actually correspond to ranges of outcomes, rather than to a specific scenario". Also, "the mean of statistical distributions can be added arithmetically in aggregation", which implies that percentiles cannot simply be added — [SPE PRMS Guidelines 2011](https://www.spe.org/industry/docs/PRMS_Guidelines_Nov2011.pdf)
-- A 2022 SPE Journal paper argues that P90/P50/P10 from a *single* distribution reflect that distribution's spread, not the "range of uncertainty" across alternative models. It recommends using the P50 or mean of each category — [SPE Journal 2022](https://onepetro.org/SJ/article/27/03/1763/480378/Probabilistic-Reserves-Categorization-Using)
-
-**Finance (VaR → Expected Shortfall)**
-- Basel FRTB replaces 10-day 99% VaR plus stressed VaR with **Expected Shortfall at 97.5%**, calibrated to a 250-day stressed period. ES "considers both the size and likelihood of losses" beyond the threshold. The PRA also notes that FRTB constrains diversification benefits "to better recognise that correlations between very different risks behave unpredictably in periods of stress" — [Bank of England PRA](https://www.bankofengland.co.uk/prudential-regulation/publication/2022/november/implementation-of-the-basel-3-1-standards/market-risk); [Risk Hub FRTB](https://riskhub.org/frm-ii/course-content/market-risk/fundamental-review-of-the-trading-book/basel-framework-changes-in-frtb-824)
-- Hull & White: 97.5% ES ≈ 99% VaR under normality, but ES is "liable to be quite a bit greater" when losses are non-normal. Back-testing a *stressed* model is not possible because no second stressed period is available — [Risk.net, Hull & White](https://www.risk.net/risk-management/market-risk/2375185/hull-and-white-on-the-pros-and-cons-of-expected-shortfall)
-
-**Insurance / catastrophe models**
-- A catastrophe model has four modules: hazard (a simulated event catalogue), vulnerability, exposure and financial. Its outputs are exceedance-probability curves (occurrence/OEP and aggregate/AEP) and average annual loss (AAL) — [NAIC](https://content.naic.org/cipr-topics/catastrophe-models-property)
-- Good practice under Solvency II includes using multiple models, deterministic Realistic Disaster Scenarios, TVaR, and points on the EP curve beyond 1-in-200. Model uncertainty should be investigated by peril, region and line of business — [Industry Good Practice for Cat Modelling under SII](https://www.catriskcredentials.org/wp-content/uploads/2025/03/Industry-Good-Practice-for-CAT-modelling-under-SII1-1.pdf)
-- The Actuaries Institute warns that weighting several models adds parameters that "may add to, rather than reduce, result uncertainty". It recommends reverse stress testing and comparison with historical events — [Actuaries Institute 2024](https://content.actuaries.asn.au/resources/resource-ce6yyqn64sx3-2093352434-55708)
-
-**Marine war-risk insurance (pricing signal relevant to naval threat)**
-- Additional war-risk premiums are quoted as % of hull value per transit:
-  - Red Sea: about 2% at the 2024 Houthi peak ([Reuters, Dec 2025](https://www.reuters.com/legal/litigation/war-insurance-costs-spike-ship-owners-black-sea-threats-grow-sources-say-2025-12-04)); fell to about 0.2% after the October 2025 ceasefire ([S&P Global, Dec 2025](https://www.spglobal.com/energy/en/news-research/latest-news/shipping/120425-maritime-war-risk-premiums-fall-in-red-sea-rise-in-black-sea-amid-changing-security-dynamics))
-  - Black Sea Russian ports: 0.6–1% in December 2025 ([Reuters](https://www.reuters.com/legal/litigation/war-insurance-costs-spike-ship-owners-black-sea-threats-grow-sources-say-2025-12-04))
-  - Strait of Hormuz: 7.5–10% in July 2026, up from 1–3% weeks earlier ([S&P Global, Jul 2026](https://www.spglobal.com/energy/en/news-research/latest-news/shipping/072226-middle-east-shipping-insurance-costs-rise-on-hormuz-risks-marsh))
-- Marsh: news and vessel tracking now let rates adjust with "unprecedented speed and frequency". When attacks intensify, underwriters may withdraw cover rather than re-price it — [S&P Global, Jul 2026](https://www.spglobal.com/energy/en/news-research/latest-news/shipping/072226-middle-east-shipping-insurance-costs-rise-on-hormuz-risks-marsh)
+- **Columbia class SSBN.** The Navy's Milestone B estimate for the whole class had a **45% confidence level**, so it is "more likely than not that actual costs… will exceed the Navy's $128 billion estimate". The lead-boat design and build estimate was at 43%. Navy guidance recommends the "risk adjusted mean", usually at 50–60%. Experts say programmes should be budgeted to at least 50%, and often to 70–80% — [GAO-18-158](https://www.gao.gov/assets/gao-18-158.pdf)
+- **Ford-class CVN 79.** NAVSEA 05C's risk analysis put the $11.5B point estimate below 50% confidence. GAO: "budgeting to the mean of the distribution or higher, which is between the 55 percent to 65 percent confidence level, is considered a best practice". The lead ship CVN 78 cost more than $2B over estimate. CVN 79's estimate assumed a labour-hour reduction "unprecedented in the past 50 years of aircraft carrier construction" — [GAO-17-575](https://www.gao.gov/assets/gao-17-575.pdf); [GAO-17-575 summary](https://www.gao.gov/products/gao-17-575). CVN 79's delivery later slipped 54 months, from September 2022 to March 2027 — [CRS RS20643](https://www.congress.gov/crs-product/RS20643)
+- **Constellation-class frigate.** The 2020 component independent cost estimate (C-ICE) "reflects risk-adjusted estimates for End Cost" — [FFG-62 SAR 2021](https://www.esd.whs.mil/Portals/54/Documents/FOID/Reading%20Room/Selected_Acquisition_Reports/FY_2021_SARS/22-F-0762_FFG62_SAR_2021.pdf). By 2024, construction had started before the design was complete. The lead ship was forecast **36 months late**, and the shipbuilder's estimate exceeded the contract ceiling — [GAO-24-106546](https://www.gao.gov/products/gao-24-106546); [full report](https://www.gao.gov/assets/gao-24-106546.pdf)
+- GAO's credibility criterion for cost estimates: "Risk and uncertainty analysis performed. Limitations are discussed" — [GAO-17-575](https://www.gao.gov/assets/gao-17-575.pdf). GAO also says correlation "should never be ignored", because doing so understates the spread and gives "a false sense of confidence". Contingency is the estimate at the chosen percentile minus the point estimate — [GAO-20-195G](https://www.gao.gov/assets/gao-20-195g.pdf)
+- The **Naval Center for Cost Analysis (NCCA) Cost/Schedule Risk and Uncertainty Handbook**: "If correlation is ignored, the variance at the total levels in the estimate will be understated, in most cases dramatically". It recommends 0.3 as the default correlation, and warns against perfect ±1.0 — [NCCA CSRUH draft 2013](https://www.anvari.net/Risk%20Analysis/NCCA%20CSRUH%20Draft%2006Jan2013.pdf). In the joint DoD/NASA handbook's five-element example, ignoring a 0.3 correlation understated the total σ by **46%** — [JA CSRUH](https://mosaicprojects.com.au/PDF-Gen/CSRUH.pdf)
+- MDA's Christian Smart argues that linear correlation alone is not enough. Dependence in the tails (copulas) matters, and he explicitly cites the "formula that killed Wall Street" (the Gaussian copula) as a warning. He ties under-modelled dependence to average cost growth of about 50% in DoD and NASA development programmes — [Smart, "Beyond Correlation"](https://www.iceaaonline.com/wp-content/uploads/2015/06/RI11-Paper-Smart-Beyond-Correlation.pdf). His robust default correlation is higher, around 0.6 — [Smart 2013](https://www.iceaaonline.com/wp-content/uploads/2017/09/R2-9_Paper_RobustDefaultCorrelationForCostRiskAnalysis_Smart.pdf)
 
 ### Inferences
-- PRMS conventions map directly onto naval outputs. For example: "P90 = with 90% probability, at least N interceptors remain"; or, for losses, take care to state whether P90 means a 90% chance of *at most* N losses. The direction of the percentile convention must be stated explicitly, because PRMS uses exceedance while cost S-curves use non-exceedance.
-- A war-risk premium (% of hull value per transit) is a market-implied, roughly loss-probability-times-severity estimate. It could serve as a rough external plausibility check on modelled per-transit merchant-ship loss probabilities in a given threat environment. This is an analogy, not a validated mapping.
-- "Percentiles don't add; means do" (PRMS) matters when aggregating per-ship or per-salvo outputs into fleet-level statistics. Aggregation must happen inside each iteration, not by summing per-ship P90s.
+- Navy practice of budgeting at or below P50 for lead ships, followed by large overruns, is a naval instance of "planning to the median". It parallels the interceptor-inventory finding in Q1.
+- The NCCA guidance to measure the correlation the model already produces before adding more transfers directly to the combat model. Shared environmental drivers (sea state, EW) already induce correlation between shots, so adding correlation on top would double-count it.
 
 ### Gaps
-- No public documentation was found of how war-risk underwriters actually model per-voyage loss probability (proprietary).
-- No sources were found on Monte Carlo in supply-chain/logistics risk in commercial practice beyond generic statements. This was not searched in depth.
+- I did not retrieve S-curve figures or the confidence levels of more recent Navy programmes, such as DDG(X) or the 2024–25 Columbia rebaseline.
 
 ---
 
-## Q3. Standards for credibility of simulation results (NASA-STD-7009, DoD VV&A / MIL-STD-3022, ASME V&V 40, UK guidance)
+## Q3. Naval logistics, SLOCs and maritime commercial risk (war-risk insurance, routing)
 
 ### Takeaway
-All the major standards share three ideas: (1) credibility is judged **for a specific intended use**, not in general; (2) required rigour scales with the consequence of a wrong decision; (3) results must be reported with their uncertainty, sensitivity, limitations and pedigree. NASA-STD-7009 is the most operational of them, with eight credibility factors and mandatory reporting items.
+Naval logistics models in the public record are mostly optimisation or deterministic models (turnaround and revisit-rate models, network flow), with stochastic campaign models wrapped around them. Contested-SLOC studies use per-arc survival probabilities. Commercial maritime risk is priced through war-risk premiums, quoted as % of hull value per transit. These premiums are a fast, market-implied threat signal that moved between 0.2% and 10% in 2024–26.
 
 ### Cited Findings
+**Naval logistics**
+- Brown and Carlyle (NPS) optimise the roughly 30-ship US Navy Combat Logistics Force over 90–180-day employment schedules. The model minimises commodity shortfalls and "highlights unavoidable low-inventory events". It has been used to size new CLF ship classes — [Brown & Carlyle, Naval Research Logistics 2008](https://faculty.nps.edu/mcarlyle/docs/BrownCarlyle2008NRL.pdf)
+- SPA (NATO OR conference 2023) built a deterministic turnaround and revisit-rate model of afloat logistics. It fed the stochastic **General Campaign Analysis Model (GCAM)** to show how campaign combat output changes with "the degree of interruption of the logistics flow relative to enemy attacks on logistics units" in a Pacific scenario — [NATO STO MP-SAS-OCS-ORA-2023-27](https://publications.sto.nato.int/publications/STO%20Meeting%20Proceedings/STO-MP-SAS-OCS-ORA-2023/MP-SAS-OCS-ORA-2023-27.pdf)
+- An NPS contested maritime logistics study used network max-flow with a per-arc minimum acceptable **probability of survival P_v**, against threats from submarines, ASCMs and ASBMs. Undefended T-AKRs incurred high losses. A submerged unmanned vessel (ORCA) was the cheapest per ton, and adding risk caused re-routing to more distant nodes — [NPS thesis](https://calhoun.nps.edu/server/api/core/bitstreams/b566577e-a3c4-4053-b082-221d41963778/content)
+- An older NPS wargame logistics tool (LogWarS) used expected values for lack of distribution data. Its author noted that "more detail does not imply more accuracy or fidelity but does require much more data" — [NPS LogWarS](https://files.core.ac.uk/download/pdf/36727679.pdf)
+- RAND (2024) found the Navy supply enterprise "not adequately postured to meet the sustainment demands expected under an operational scenario against a near-peer competitor" — [RAND RR-A1921-1](https://www.rand.org/content/dam/rand/pubs/research_reports/RRA1900/RRA1921-1/RAND_RRA1921-1.pdf)
+- The CSIS blockade wargame tracked Taiwan's cargo throughput and electricity level week by week. In one convoy iteration, electricity fell to 35% of peacetime before recovering — [CSIS launch transcript](https://www.csis.org/analysis/lights-out-wargaming-blockade-taiwan)
 
-**DoD VV&A**
-- DoDI 5000.61 (updated 17 September 2024) defines accreditation as "the official certification that a model, simulation, or distributed simulation is acceptable for use for a specific purpose". Required documentation covers: date and responsible party, model version, **intended use**, acceptability criteria, V&V activities, **data sources with date stamps and metadata**, summary of "capabilities, limitations, risks, potential impacts… and assumptions", and the accreditation decision — [DoDI 5000.61 (2024)](https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodi/500061p.PDF)
-- The 2024 DoDI 5000.61 explicitly adds **uncertainty quantification** as amplifying information for accreditation, "whether due to inherent variability or lack of knowledge". This is the aleatory/epistemic distinction. It also adds maturity and confidence assessments (use history, pedigree) — [DoDI 5000.61 (2024)](https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodi/500061p.PDF)
-- MIL-STD-3022 provides templates for four core documents: V&V Plan, V&V Report, Accreditation Plan and Accreditation Report. The 2025 DoD M&S for T&E Guidebook encourages producing equivalent information through digital or model-based means rather than documents. Its validation step: "determine differences between the model and real-world data for acceptability criteria of each response variable using appropriate statistical methods" — [DoD M&S for T&E Guidebook 2025](https://www.cto.mil/wp-content/uploads/2025/08/MS-TE-Guidebook-May-2025-1.pdf)
-- Army DA PAM 5-11 (May 2025): models accredited for a class of applications "must be accredited for each intended use". The V&V Report documents "M&S assumptions, capabilities, limitations, risks, and impacts" — [DA PAM 5-11](https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN42194-PAM_5-11-000-WEB-1.pdf)
-- The NAVAIR approach uses risk-based accreditation with 10 M&S characteristics in three categories: capability, accuracy and usability. The accreditor can accept residual risk, require workarounds, or refuse accreditation — [DSIAC 2024](https://dsiac.dtic.mil/articles/what-makes-a-simulation-credible-cost-effective-vva-in-the-systems-engineering-process)
+**Commercial routing / chokepoint modelling**
+- A 2026 *Frontiers in Marine Science* network simulation of the Red Sea–Suez disruption (32 ports, 134 links, 20 runs) found that the service level fell to 0.827 at 100% corridor loss, even though the network stayed structurally connected. "Connectivity alone would materially overestimate functional resilience", and fleet turnover, not port capacity, was the bottleneck — [Frontiers 2026](https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2026.1961389/full)
+- An empirical difference-in-differences and ARIMAX study (December 2023 to March 2025) found a sustained drop in Bab el-Mandeb transits (mean 32.8/day, SD 7.6) and a rise in traffic via the Cape (mean 84.9/day) — [GEO-SHIP, TOMS 2025](https://www.toms.com.hr/index.php/toms/article/download/924/659/7221)
+- A 2026 Bayesian-network thesis comparing Suez and Cape routing concluded that "no risk-free route currently exists". Expert elicitation is its main input-data method — [Aalborg University thesis 2026](https://projekter.aau.dk/projekter/files/837420469/Thesis_Report_Eleni_Papa.pdf)
 
-**NASA-STD-7009**
-- NASA-STD-7009B (March 2024) has the purpose "to reduce the risks associated with M&S-influenced decisions". 7009B restructures credibility assessments across the development and use phases. Recommended practices cover input pedigree, V&V, uncertainty characterisation and sensitivity analysis — [NASA-STD-7009B](https://standards.nasa.gov/sites/default/files/standards/NASA/B/1/NASA-STD-7009B-Final-3-5-2024.pdf); [NASA standards page](https://standards.nasa.gov/standard/NASA/NASA-STD-7009)
-- The eight credibility factors are: Data Pedigree, Verification, Validation, Input Pedigree, Uncertainty Characterization, Results Robustness, M&S History, and M&S Process/Product Management. Results must be reported with a criticality assessment, caveats, uncertainty, credibility assessment, risk assessment and documentation — [NASA KSC M&S FAQ](https://public.ksc.nasa.gov/MnS/FAQ)
-- 7009A requirements, from the handbook:
-  - [M&S 30] document the extent and results of sensitivity analyses
-  - [M&S 31] assess credibility for each factor
-  - set sufficiency thresholds for each factor
-  - document "physical processes, effects, scenarios, or environments **not** considered" in uncertainty characterisation
+**Marine war-risk insurance**
+Additional war-risk premiums, as % of hull value per transit:
 
-  [NASA-HDBK-7009A](https://standards.nasa.gov/sites/default/files/standards/NASA/A/0/nasa-hdbk-7009a.pdf)
+| Area | Rate | Source |
+|---|---|---|
+| Red Sea, 2024 Houthi peak | about 2% | [Reuters, Dec 2025](https://www.reuters.com/legal/litigation/war-insurance-costs-spike-ship-owners-black-sea-threats-grow-sources-say-2025-12-04) |
+| Red Sea, after Oct 2025 ceasefire | about 0.2% (from 0.5%) | [S&P Global, Dec 2025](https://www.spglobal.com/energy/en/news-research/latest-news/shipping/120425-maritime-war-risk-premiums-fall-in-red-sea-rise-in-black-sea-amid-changing-security-dynamics) |
+| Russian Black Sea ports, Dec 2025 | 0.6–1% | [Reuters, Dec 2025](https://www.reuters.com/legal/litigation/war-insurance-costs-spike-ship-owners-black-sea-threats-grow-sources-say-2025-12-04) |
+| Strait of Hormuz, Jul 2026 | 7.5–10%, from 1–3% weeks earlier | [S&P Global, Jul 2026](https://www.spglobal.com/energy/en/news-research/latest-news/shipping/072226-middle-east-shipping-insurance-costs-rise-on-hormuz-risks-marsh) |
+| Bab el-Mandeb, Jul 2026 | 0.5% | [S&P Global, Jul 2026](https://www.spglobal.com/energy/en/news-research/latest-news/shipping/072226-middle-east-shipping-insurance-costs-rise-on-hormuz-risks-marsh) |
 
-**ASME V&V 40**
-- ASME V&V 40-2018 is a risk-informed credibility framework. It starts with a question of interest and a context of use, then sets model risk from **model influence × decision consequence**, then credibility goals over 13 credibility factors. ASME says it is general enough for other disciplines. It is not a step-by-step or quantitative method — [ASME V&V 40](https://www.asme.org/codes-standards/find-codes-standards/assessing-credibility-of-computational-modeling-through-verification-and-validation-application-to-medical-devices); [Springer overview](https://link.springer.com/chapter/10.1007/978-3-032-09180-2_5)
-
-**Oberkampf / Roy / Trucano (V&V science)**
-- Verification "is the assessment of the accuracy of the solution to a computational model"; validation "is the assessment of the accuracy of a computational simulation by comparison with experimental data". A validation metric should reflect experimental replication, and should propagate both random and lack-of-knowledge uncertainty nondeterministically. The "ineffective" end of the spectrum is "the 'view-graph norm'" — [Oberkampf, Trucano & Hirsch, SAND 2003](https://www.osti.gov/servlets/purl/918370)
-
-**UK MOD / Dstl / HMT**
-- The HM Treasury AQuA Book (2025 update) says quality assurance must include verification ("error-free and satisfies its specification") and validation ("fit for the purpose"). Uncertainty is inherent in inputs and outputs. Senior leaders must create a culture of proportionate uncertainty handling, and decision-makers must challenge analysts — [AQuA Book](https://www.gov.uk/guidance/the-aqua-book)
-- The NAO (2023) cites the AQuA Book: "if the impact of uncertainty on outcomes is not analysed explicitly, it will be done implicitly when decisions are made". It recommends qualitative description and scenario planning where likelihoods are unknown — [NAO Managing Uncertainty 2023](https://www.nao.org.uk/wp-content/uploads/2023/08/Good-practice-guide-Managing-uncertainty.pdf)
-- The Dstl "Evidence Framework" (2019) judges whether a wargame or model is fit for purpose. It scores evidence quality (comprehensiveness and similar criteria) from "further evidence is likely to change the findings" up to "beyond reasonable doubt", to "set 'limits' on findings" and avoid gold-plating — [Dstl Evidence Framework](http://www.professionalwargaming.co.uk/EFAApproach.pdf)
-- The UK MOD Wargaming Handbook (2017) classifies adjudication as free, rigid, semi-rigid or consensual. It warns that adjudicators must not become "a 'dominant player'" — [MOD Wargaming Handbook](https://assets.publishing.service.gov.uk/media/5a82e90d40f0b6230269d575/doctrine_uk_wargaming_handbook.pdf). The French CICDE handbook adds that stochastic mechanisms help avoid adjudication "subject to cognitive, cultural or confirmation bias" — [CICDE Wargaming Handbook 2024](https://www.professionalwargaming.co.uk/CICDE-WargamingHandbook-V1.4.pdf)
+- Marsh says vessel tracking and news now drive re-pricing "with unprecedented speed and frequency". Under heavy attack, underwriters may withdraw cover entirely — [S&P Global, Jul 2026](https://www.spglobal.com/energy/en/news-research/latest-news/shipping/072226-middle-east-shipping-insurance-costs-rise-on-hormuz-risks-marsh)
+- The premium differential feeds into routing economics. In December 2025, Platts assessed an LR1 Arabian Gulf–UK/Continent voyage at $52.31/mt via the Red Sea against $50.77/mt via the Cape — [S&P Global, Dec 2025](https://www.spglobal.com/energy/en/news-research/latest-news/shipping/120425-maritime-war-risk-premiums-fall-in-red-sea-rise-in-black-sea-amid-changing-security-dynamics)
 
 ### Inferences
-- For the naval model, a lightweight MIL-STD-3022-style package is achievable: intended use, acceptability criteria, input pedigree table with dates, V&V evidence, limitations. A NASA-7009-style factor table, with self-assessed levels for each of the 8 factors, would also make credibility explicit.
-- ASME V&V 40's "model influence × consequence" logic suggests that a public or educational naval Monte Carlo needs less rigour than one informing procurement. The intended use should be stated up front.
+- A per-transit premium of p% of hull value is roughly an upper bound on the market-perceived probability of total loss plus a severity-weighted damage term, with margin added. A modelled per-transit merchant loss probability far above or below the prevailing premium deserves scrutiny. This is a plausibility check, not a validated mapping.
+- Naval logistics models should use per-arc survival probabilities sampled stochastically, not fixed. The Frontiers result shows that network connectivity is a misleading measure of resilience.
 
 ### Gaps
-- I did not retrieve the exact NASA-STD-7009 Credibility Assessment Scale level definitions (0–4) for each factor. The full standard PDF would be needed.
-- No dedicated Dstl published guide on uncertainty in operational analysis was found. Only the Evidence Framework, wargaming handbooks and the cross-government AQuA/Uncertainty Toolkit were found.
+- Underwriters' actual war-risk loss models are proprietary. No public method was found.
+- No public stochastic (Monte Carlo) convoy or SLOC-attrition model with documented outcomes was retrieved. The CSIS convoy iterations are wargame-based.
 
 ---
 
-## Q4. Known failures where models misled decisions, and the lessons
+## Q4. Standards for credibility of simulation results (DoD VV&A / MIL-STD-3022, NASA-STD-7009, ASME V&V 40, UK guidance)
 
 ### Takeaway
-The recurring failure modes are: (1) adjudication or scripting that overrides model outcomes (Millennium Challenge 2002); (2) metrics that are measurable but do not capture what matters (McNamara-era systems analysis in Vietnam); (3) thin-tailed or Gaussian dependence assumptions, and single-number risk summaries treated as worst cases (2008 VaR and the Gaussian copula); (4) un-modelled secondary perils and bad exposure data (Katrina catastrophe models); (5) incomplete risk scope (NASA JCL excluding external risks). In most cases the warnings were known in advance.
+All the standards judge credibility **for a specific intended use**, scale rigour with decision consequence, and require uncertainty, sensitivity, limitations and data pedigree to be reported. The September 2024 DoDI 5000.61 now names uncertainty quantification, for both inherent variability and lack of knowledge, as input to accreditation.
 
 ### Cited Findings
+- **DoDI 5000.61** (17 September 2024): accreditation is "the official certification that a model, simulation… is acceptable for use for a specific purpose". Required records include model version, intended use, acceptability criteria, V&V activities, "sources of data, the date stamp of data… metadata", and a summary of "capabilities, limitations, risks… and assumptions". It also calls for maturity and confidence assessments, and for **uncertainty quantification** "whether due to inherent variability or lack of knowledge" — [DoDI 5000.61](https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodi/500061p.PDF)
+- **MIL-STD-3022** provides templates for the V&V Plan, V&V Report, Accreditation Plan and Accreditation Report. The 2025 DoD M&S for T&E guidebook defines validation as determining "differences between the model and real-world data for acceptability criteria of each response variable using appropriate statistical methods" — [DoD M&S for T&E Guidebook 2025](https://www.cto.mil/wp-content/uploads/2025/08/MS-TE-Guidebook-May-2025-1.pdf). Army DA PAM 5-11 (2025): class-accredited models "must be accredited for each intended use" — [DA PAM 5-11](https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN42194-PAM_5-11-000-WEB-1.pdf)
+- **NAVAIR** risk-based accreditation assesses 10 M&S characteristics under capability, accuracy and usability. Its worked example is a 6-DOF flight simulation rated "moderate" risk. The accreditor may accept residual risk, require workarounds, or refuse — [DSIAC 2024](https://dsiac.dtic.mil/articles/what-makes-a-simulation-credible-cost-effective-vva-in-the-systems-engineering-process)
+- **NASA-STD-7009B** (2024) aims "to reduce the risks associated with M&S-influenced decisions" — [NASA-STD-7009B](https://standards.nasa.gov/sites/default/files/standards/NASA/B/1/NASA-STD-7009B-Final-3-5-2024.pdf). Its eight credibility factors are Data Pedigree, Verification, Validation, Input Pedigree, Uncertainty Characterization, Results Robustness, M&S History, and Process/Product Management. Results must carry a criticality assessment, caveats, uncertainty, credibility and risk assessments — [NASA KSC M&S FAQ](https://public.ksc.nasa.gov/MnS/FAQ). It also requires documenting sensitivity analyses and the scenarios and effects **not** considered — [NASA-HDBK-7009A](https://standards.nasa.gov/sites/default/files/standards/NASA/A/0/nasa-hdbk-7009a.pdf)
+- **ASME V&V 40-2018** sets model risk = model influence × decision consequence, which then drives credibility goals over 13 factors. ASME says it is applicable beyond medical devices — [ASME](https://www.asme.org/codes-standards/find-codes-standards/assessing-credibility-of-computational-modeling-through-verification-and-validation-application-to-medical-devices); [Springer overview](https://link.springer.com/chapter/10.1007/978-3-032-09180-2_5)
+- **Oberkampf / Trucano.** Verification assesses the accuracy of the solution to the computational model. Validation compares the simulation with experimental data. The weakest practice is "the 'view-graph norm'" — [SAND 2003](https://www.osti.gov/servlets/purl/918370)
+- **UK.** The AQuA Book requires both verification and validation, and a culture of proportionate uncertainty handling in which decision-makers challenge analysts — [AQuA Book](https://www.gov.uk/guidance/the-aqua-book). The NAO adds: if uncertainty is not analysed explicitly "it will be done implicitly when decisions are made" — [NAO 2023](https://www.nao.org.uk/wp-content/uploads/2023/08/Good-practice-guide-Managing-uncertainty.pdf). The Dstl Evidence Framework scores whether wargame or model evidence is fit for purpose, from "further evidence is likely to change the findings" up to "beyond reasonable doubt" — [Dstl Evidence Framework](http://www.professionalwargaming.co.uk/EFAApproach.pdf). The MOD Wargaming Handbook distinguishes free, rigid, semi-rigid and consensual adjudication, and warns against adjudicators becoming "a 'dominant player'" — [MOD Wargaming Handbook](https://assets.publishing.service.gov.uk/media/5a82e90d40f0b6230269d575/doctrine_uk_wargaming_handbook.pdf)
 
-**Millennium Challenge 2002 (adjudication / scripting)**
-- MC02 cost $250M. The Red force under Van Riper used commercial ships and radio-silent aircraft and sank 19 US ships, including the carrier, in about 10 minutes. JFCOM paused the game, "refloated" the ships and constrained enemy tactics — [Washington Post 2024](https://www.washingtonpost.com/investigations/2024/10/30/usa-war-military-money-report); [Spokesman-Review reprint](https://www.spokesman.com/stories/2024/oct/30/how-the-us-military-lost-a-250-million-war-game-in)
-- Van Riper's declassified after-action report:
-  - An SME judged that a number of Blue ships were lost. JECG adjudication instead ruled that "only 4 Blue ships were destroyed".
-  - "Previously unrecognized modeling and simulation federation limitations" meant Blue missiles could not shoot down air-launched enemy missiles, and the SME had to re-evaluate.
-  - His conclusion: "the MC-02 scenario was 'scripted'… The result was preordained."
+### Inferences
+- A lightweight MIL-STD-3022-style package for the naval model would contain: an intended-use statement; acceptability criteria; an input pedigree table (source, date, classification of each Pk and salvo parameter); verification against closed forms (Armstrong, RAND MR-390); a validation attempt against Red Sea aggregates; and a NASA-7009-style table assessing each of the eight factors.
 
-  [Van Riper report, NSArchive](https://nsarchive.gwu.edu/sites/default/files/2024-11/2002-08-12-Opposition-Force-Senior-Mentor's-Observations-of-Millennium-Challenge.pdf)
-- JFCOM's own 752-page report admitted that "OPFOR free-play was eventually constrained to the point where the end state was scripted", ensuring a Blue victory — [War on the Rocks](https://warontherocks.com/millennium-challenge-the-real-story-of-a-corrupted-military-exercise-and-its-legacy). The official report also claimed the experimental concepts "greatly enhanced" warfighting ability — [MC02 Experiment Report](https://www.esd.whs.mil/Portals/54/Documents/FOID/Reading%20Room/Joint_Staff/12-F-0344-Millennium-Challenge-2002-Experiment-Report.pdf)
-- JFCOM commander Kernan defended the decision by distinguishing "an experiment versus an exercise" — [DoD transcript, GlobalSecurity](https://www.globalsecurity.org/military/library/news/2002/09/mil-020917-dod01b.htm)
+### Gaps
+- I did not retrieve the NASA-STD-7009 Credibility Assessment Scale level definitions, or any Navy-specific VV&A instruction (e.g. a SECNAVINST on M&S VV&A).
 
-**McNamara-era systems analysis**
-- USNI Proceedings (1985): the systems-analysis mindset led McNamara to frame Vietnam as "making the costs exceed the benefits" instead of attacking the enemy's will. Quantitative analysis "tends to stifle innovation and reinforce an 'attrition' style of warfare". Body counts and the hamlet evaluation system were harmful examples, while WWII convoy and ASW analysis were helpful ones — [USNI Proceedings 1985](https://www.usni.org/magazines/proceedings/1985/november/how-much-enough)
-- The American Academy of Actuaries case study: McNamara "accepted the story at face value without sufficiently challenging either the data or the conclusions" — [Actuary.org](https://actuary.org/article/data-disasters-learning-from-history-case-studies-in-analytic-decision-making)
-- Navy officers' account of Enthoven's Systems Analysis Office (the pilots-per-seat and aircraft-per-carrier disputes) — [USNI Proceedings 2022](https://www.usni.org/magazines/proceedings/2022/june/whiz-kids-and-chiefs)
+---
 
-**2008 financial crisis: VaR and the Gaussian copula**
-- VaR relied on recent history, so calm periods understated risk. Traders gamed it by hiding tail risk — [Actuary.org](https://actuary.org/article/data-disasters-learning-from-history-case-studies-in-analytic-decision-making)
-- VaR "quickly became thought of as an actual 'worst-case' bound". It encouraged trades that "pay off 99% of the time" but fail in ignored scenarios. Pullen's conclusion is that approaches that oversimplify risk "are worse than useless since they are so likely to be abused" — [Pullen, ION GNSS 2009](https://web.stanford.edu/group/scpnt/gpslab/pubs/papers/Pullen_IONGNSS_2009.pdf)
-- The Gaussian copula has no tail dependence: defaults become independent as their size grows, so it under-models default clustering. Donnelly and Embrechts recommend using it alongside models that capture extremes — [Donnelly & Embrechts 2010](https://people.math.ethz.ch/~embrecht/ftp/CD_PE_devil_Jan10.pdf)
-- Shreve (2009): "The sensitivity of the model to the correlation assumption was well known"; stress testing may have stopped "because the Gaussian copula model could not pass the tests" — [Shreve, CMU](http://www.math.cmu.edu/~shreve/ModelRisk.pdf)
-- Duffie warned banks that the copula "was not suitable for use in risk management or valuation". He also showed that inconsistent correlation parameters across tranches signalled model invalidity — [Wharton WIFPR](https://wifpr.wharton.upenn.edu/wp-content/uploads/2021/07/15-01.pdf)
-- Counterpoint: a CBS thesis found that switching to a Student-t copula did not materially improve tranche pricing. Its conclusion was that input *assumptions* mattered more than the copula choice — [CBS thesis 2017](https://research.cbs.dk/files/59763158/346456_Thesis_upload.pdf)
-- MacKenzie and Spears: Gaussian copulas required Monte Carlo in practice and remained "the canonical way" of modelling CDO correlation — [MacKenzie & Spears](https://www.pure.ed.ac.uk/ws/files/15459604/Formula_final2.pdf)
-- Defence cost analysts imported this lesson. MDA's Christian Smart argues that reliance on correlation alone, which is linear dependence, "bears some of the blame" for average cost growth of about 50% in DoD and NASA development programmes. He recommends copulas — [Smart, "Beyond Correlation"](https://www.iceaaonline.com/wp-content/uploads/2015/06/RI11-Paper-Smart-Beyond-Correlation.pdf)
+## Q5. Failures where models or games misled naval decisions, and the lessons
 
-**Catastrophe models (Katrina)**
-- Katrina cost insurers over $41B. Initial model estimates identified about a quarter of that. The models underestimated surge and flood damage and assumed buildings met code — [Marsh 2015](https://www.marsh.com/content/dam/marsh/Documents/PDF/US-en/A%20Decade%20of%20Advances%20In%20Catastrophe%20Modeling%20and%20Risk%20Financing-10-2015.pdf). Some insurers' actual losses were "more than 10 times" modelled, partly because of poor exposure data — [Marsh 2015 Katrina](https://www.marsh.com/content/dam/marsh/Documents/PDF/US-en/10%20Years%20After%20Hurricane%20Katrina-08032015.pdf)
-- Both AIR and RMS underestimated Katrina, Ike and Sandy, where losses came from "areas that are not modelled or well understood" — [JLT Re via NAIC](https://content.naic.org/sites/default/files/inline-files/cipr_topic_catastrophe_models_JLTRe.pdf)
-- The 2011 RMS v11 model change raised the modelled hurricane AAL by about 50% in Louisiana and 76–89% in Texas. About 59% of the 1-in-100 change came from medium-term rate assumptions. This shows epistemic model uncertainty dwarfing sampling noise — [Louisiana LPCIC minutes 2011](https://wwwcfprd.doa.louisiana.gov/boardsAndCommissions/MeetingMinutes/510_LPCICMinutes04-14-11.pdf); [Lloyd's v11 validation](https://assets.lloyds.com/assets/pdf-model-validation-validation-of-external-catmodels-illustrative-example-for-us-windstorm/1/pdf-model-validation-Validation-of-External-CatModels-illustrative-example-for-US-Windstorm.pdf); [Lloyd's Y4507](https://assets.lloyds.com/assets/y4507/1/Y4507.pdf)
+### Takeaway
+The defining naval case is **Millennium Challenge 2002**. A $250M experiment saw a Red force sink 19 US ships in about 10 minutes. The ships were then "refloated" and Red was constrained, so the end state was, in JFCOM's own words, "scripted". A model-federation gap had also prevented Blue from shooting down air-launched missiles. Earlier, the McNamara-era Systems Analysis disputes with the Navy (pilots per seat, aircraft per carrier) show the risk of metrics divorced from operational context. Over-reliance on linear correlation, the lesson of the 2008 Gaussian copula, has been explicitly imported into naval and defence cost analysis.
 
-**NASA JCL scope failures** — see Q1: external risks routinely omitted; JWST rebaselined at 66% JCL and still grew 95% — [NASA OIG CT-18-002](https://oig.nasa.gov/wp-content/uploads/2024/02/CT-18-002.pdf); [GAO-20-405](https://www.gao.gov/assets/gao-20-405.pdf)
+### Cited Findings
+**Millennium Challenge 2002**
+- The $250M exercise: a carrier group entering the Gulf was hit by missiles from commercial ships and radio-silent aircraft. **19 US ships**, including the carrier, were sunk within 10 minutes. JFCOM paused the game, "refloated" the ships, restarted, and "imposed limits on enemy tactics" — [Washington Post 2024](https://www.washingtonpost.com/investigations/2024/10/30/usa-war-military-money-report); [Spokesman-Review](https://www.spokesman.com/stories/2024/oct/30/how-the-us-military-lost-a-250-million-war-game-in)
+- Van Riper's declassified report (released 2024):
+  - Joint Exercise Control Group (JECG) adjudication ruled that "only 4 Blue ships were destroyed", against a higher SME judgement.
+  - A "previously unrecognized modeling and simulation federation limitation[]" meant Blue missiles could not shoot down air-launched enemy missiles.
+  - His conclusion: "the MC-02 scenario was 'scripted'… The result was preordained from at least 31 July."
+
+  [Van Riper report, NSArchive](https://nsarchive.gwu.edu/sites/default/files/2024-11/2002-08-12-Opposition-Force-Senior-Mentor's-Observations-of-Millennium-Challenge.pdf); [NSArchive summary](https://nsarchive.gwu.edu/news/2024-11-01/rigged-war-game-exposed-us-vulnerability-low-tech-warfare)
+- JFCOM's own 752-page report admitted "OPFOR free-play was eventually constrained to the point where the end state was scripted" — [War on the Rocks](https://warontherocks.com/millennium-challenge-the-real-story-of-a-corrupted-military-exercise-and-its-legacy). Yet the official report said the concepts "greatly enhanced" joint warfighting — [MC02 Experiment Report](https://www.esd.whs.mil/Portals/54/Documents/FOID/Reading%20Room/Joint_Staff/12-F-0344-Millennium-Challenge-2002-Experiment-Report.pdf)
+- JFCOM commander Gen. Kernan framed the dispute as "experiment versus exercise". He acknowledged that live ships were confined to prescribed sea lanes, "a blinding flash of the obvious after the fact" — [DoD transcript](https://www.globalsecurity.org/military/library/news/2002/09/mil-020917-dod01b.htm)
+
+**McNamara-era Systems Analysis and the Navy**
+- Navy officers recalled the Systems Analysis fights over "1.1 or 1.2 pilots per seat" and "too many aircraft for the number of aircraft carriers". The Navy set up OP-96 to "deal with the Whiz Kids in their own language" — [USNI Proceedings 2022](https://www.usni.org/magazines/proceedings/2022/june/whiz-kids-and-chiefs)
+- USNI Proceedings (1985): quantitative analysis "tends to stifle innovation and reinforce an 'attrition' style of warfare". Body counts were harmful, while WWII convoy and ASW analysis was helpful. The key is "intelligent application" — [USNI Proceedings 1985](https://www.usni.org/magazines/proceedings/1985/november/how-much-enough)
+
+**Wargame over-precision (Taiwan)**
+- Media emphasis on CSIS loss counts "suggests a false level of precision". The games are "illustrative, not predictive" — [US-China Perception Monitor](https://uscnpm.org/analysis/wargaming-taiwan-how-to-understand-recent-findings)
+
+**Correlation and tail dependence (lesson imported into naval/defence cost analysis)**
+- MDA's Smart warns defence cost analysts against using linear correlation alone ("Don't Use the Formula That Killed Wall Street"). His point is that dependence in the tails drives extreme outcomes — [Smart, "Beyond Correlation"](https://www.iceaaonline.com/wp-content/uploads/2015/06/RI11-Paper-Smart-Beyond-Correlation.pdf). The underlying finance lesson is that the Gaussian copula has no tail dependence, so defaults become independent in the extremes — [Donnelly & Embrechts 2010](https://people.math.ethz.ch/~embrecht/ftp/CD_PE_devil_Jan10.pdf)
+
+**Shipbuilding optimism** — see Q2: CVN 79 assumed labour-hour learning "unprecedented in the past 50 years". Columbia was budgeted at 45% confidence — [GAO-17-575](https://www.gao.gov/products/gao-17-575); [GAO-18-158](https://www.gao.gov/assets/gao-18-158.pdf)
 
 ### Inferences
 Lessons for the naval model:
-- **(a)** Never override stochastic outcomes ad hoc. If adjudication rules exist, such as a "leaker" ruling, encode them as explicit, documented model logic, and report runs with and without them.
-- **(b)** Check for MC02-style federation gaps. In particular, verify that every interaction class the scenario needs is represented: air-launched as well as surface-launched ASMs, decoys and soft-kill, and unconventional launch platforms.
-- **(c)** Do not let P(kill) or expected losses become the sole metric. Report tail metrics (P95/P99 losses, conditional expected loss beyond P90), analogous to Expected Shortfall.
-- **(d)** Model common-cause dependence, such as degraded radar in a sea state or EW affecting all interceptors at once. Do not treat interceptor shots as independent Bernoulli trials, because independence produces exactly the thin-tail failure seen with the Gaussian copula.
-- **(e)** State explicitly what is not modelled, as NASA-7009 requires and as Katrina showed.
+- **(a)** Never override stochastic outcomes ad hoc. Encode any adjudication rule as explicit, versioned logic, and report runs with and without it.
+- **(b)** Audit interaction coverage. Every threat-to-defence pairing in the scenario must be represented: air-, surface-, sub- and merchant-launched ASMs; decoys and soft-kill. This is the MC02 federation-gap lesson.
+- **(c)** Do not treat interceptor shots as independent Bernoulli trials. Shared degraders (sea state, EW, sensor saturation, crew fatigue) cluster leakers, which is the naval analogue of default clustering.
+- **(d)** Run "Red free play" or adversary-adaptive variants. Never fix the adversary to a single doctrine.
+- **(e)** Round loss figures and present them as ranges, avoiding the CSIS headline-precision trap.
 
 ### Gaps
-- No quantitative source was found on how far Vietnam-era systems-analysis estimates were off. The critiques are qualitative.
-- The MC02 numbers vary by source (16 vs 19 ships). Van Riper's own declassified report is partially illegible in the OCR excerpt. The Post and Spokesman-Review report 19 ships.
+- Sources differ on the MC02 ship count: 19 (Post, War on the Rocks) against the "16" sometimes cited. Parts of Van Riper's OCR text are illegible.
+- No naval case was found with a quantitative post-mortem of a Monte Carlo forecast against actual combat.
 
 ---
 
-## Q5. How practitioners communicate Monte Carlo results to decision-makers
+## Q6. Transferable methodology for a naval combat Monte Carlo model (epistemic vs aleatory, sensitivity analysis, P10/P50/P90, communication)
 
 ### Takeaway
-Effective practice leads with the decision-relevant probability: the confidence of meeting a target, or the probability of exceeding a threshold. It shows a range or S-curve rather than a point estimate, rounds to avoid spurious precision, and uses sensitivity (tornado) charts to explain *why* the range is wide. It front-loads the two or three caveats that matter most, and it says explicitly when important uncertainties are *not* in the quantified range. Verbal probability terms need a fixed numeric lexicon (ICD 203).
+Use nested two-loop Monte Carlo:
+- **Outer loop, epistemic:** unknown Pk, ECM effectiveness, enemy salvo doctrine, sampled as intervals with a Latin hypercube or NOLH design.
+- **Inner loop, aleatory:** per-shot randomness.
+
+Report p-boxes or families of S-curves, and rank the drivers with global (not one-at-a-time) sensitivity analysis. Model dependence explicitly. State the percentile convention (P10/P50/P90 as exceedance or non-exceedance). Communicate decision-relevant probabilities with front-loaded caveats and a fixed verbal-probability lexicon.
 
 ### Cited Findings
-- GAO/NASA S-curve practice: show the cumulative distribution, mark the probability of the point estimate, let the decision-maker pick the confidence level, and derive contingency from the difference — [GAO-20-195G](https://www.gao.gov/assets/gao-20-195g.pdf). NASA adds the JCL scatter plot with movable cost/date crosshairs — [NASA 2018](https://ntrs.nasa.gov/api/citations/20180003513/downloads/20180003513.pdf). NASA also says a single expected cost "may mislead the trade team by not revealing the potential for overruns" — [NASA CEH v4](https://www.nasa.gov/wp-content/uploads/2020/11/263676main_2008-nasa-cost-handbook-final_v6.pdf)
-- GAO: best-practice models let sensitivity analyses run "without altering the model". Schedule slip should always be modelled and reported. Analysts should beware optimistic technology forecasts — [GAO Cost Guide: Assumptions, Sensitivity, Risk](https://gaoinnovations.gov/cost-guide/assumptions-sensitivity-and-risk-analysis.html)
-- UK Government Uncertainty Toolkit:
-  - "Do not present a range with incomplete coverage as final analysis if you know that there are substantial uncertainties that are not accounted for"
-  - "If little is quantified, then it may be better to present no quantification at all"
-  - Front-load two or three caveats and explain what they mean for the decision
-  - Round to avoid spurious accuracy ("perhaps 40% rather than 38.7%")
-  - Prefer ranges ("between 1,200 and 1,800" rather than "1,500")
+**Nested two-loop Monte Carlo and p-boxes**
+- Roy and Oberkampf (2011): epistemic uncertainty is represented as intervals, aleatory as PDFs. For each outer epistemic sample, aleatory uncertainty is propagated to give one CDF. The envelope of the M CDFs is a **p-box**, which "expresses both epistemic and aleatory uncertainty in a way that does not confound the two" — [Roy & Oberkampf, CMAME 2011](http://ftp.demec.ufpr.br/disciplinas/TM798/Artigos_seminarios/roy_oberkampf_2011-verification.pdf)
+- NASA's 2025 UQ course gives the algorithm: outer loop i = 1..M over the epistemic interval, inner loop j = 1..N over aleatory inputs, an empirical CDF per i, then the min/max envelope. The Bayesian alternative instead puts distributions on epistemic inputs and runs a single loop — [NASA NESC Intro to UQ 2025](https://ntrs.nasa.gov/api/citations/20250006412/downloads/NESC_Academy_Intro_to_UQ_2025-06-25.pdf). Classification rule: aleatory if the quantity "has a measurable frequency of occurrence", epistemic if it is a single occurrence — [NASA UQ 2024](https://ntrs.nasa.gov/api/citations/20240007433/downloads/boeing_uq.pdf)
+- Parametric p-boxes give "a clear separation": the distribution family is aleatory and the parameter intervals are epistemic — [Zhang 2020](https://onlinelibrary.wiley.com/doi/10.1155/2020/6068203)
+
+**Sensitivity analysis and experimental design**
+- Saltelli et al. (2019): 34% of highly cited models used one-at-a-time (OAT) sensitivity analysis, and "up to 65%" used inadequate methods. The result is that "uncertainty is generally underestimated and sensitivity is wrongly estimated" — [Saltelli et al. 2019](https://www.sciencedirect.com/science/article/pii/S1364815218302822). Variance-based measures are "model free". OAT is justified only for linear models. PRCC is cited as an appropriate global method — [Saltelli et al., practices](https://www.andreasaltelli.eu/file/repository/Sensitivity_analysis_practices.pdf)
+- Sobol indices capture interactions but need independent inputs and many runs, or an emulator — [arXiv 2506.11471](https://arxiv.org/html/2506.11471). Tarantola et al. (2026): never vary all factors by a fixed percentage; sample structures and framings too; explain results in plain English — [Risk Analysis 2026](https://onlinelibrary.wiley.com/doi/10.1111/risa.70242?af=R)
+- NPS data-farming practice for naval and defence simulations:
+  - NOLH designs handle up to 29 factors in 257 design points, with max |ρ| < 0.05. A 2^29 factorial would take "over 17 years" at one second per run.
+  - NOAB designs handle mixed discrete and categorical factors, such as doctrine choices.
+  - Decision-factor designs can be crossed with noise-factor designs.
+
+  [Sanchez et al., WSC 2018](https://www.informs-sim.org/wsc18papers/includes/files/022.pdf); [Data Farming, NPS 2022](https://calhoun.nps.edu/server/api/core/bitstreams/746200ab-3291-4554-b4f2-dc14c5890349/content); [Sanchez, WSC 2014](https://informs-sim.org/wsc14papers/includes/files/072.pdf)
+- The salvo data-farming study above found that interactions dominate, for example ForceRatio×SAMs. This is exactly where tornado and OAT charts fail — [Kesler et al. 2019](https://www.informs-sim.org/wsc19papers/238.pdf); [UK Uncertainty Toolkit on tornado limits](https://analystsuncertaintytoolkit.github.io/UncertaintyWeb/chapter_6.html)
+
+**Correlation** — see Q2: 0.3 default (NCCA); 46% σ understatement when ignored; risk-driver modelling induces correlation without pairwise matrices — [NCCA CSRUH](https://www.anvari.net/Risk%20Analysis/NCCA%20CSRUH%20Draft%2006Jan2013.pdf); [GAO-20-195G](https://www.gao.gov/assets/gao-20-195g.pdf)
+
+**P10/P50/P90 conventions (borrowed for clarity)**
+- The SPE-PRMS convention is *exceedance*: P90 means "at least a 90% probability" that the actual value equals or exceeds the estimate. PRMS also says "the mean of statistical distributions can be added arithmetically in aggregation", which percentiles cannot — [SPE PRMS Guidelines](https://www.spe.org/industry/docs/PRMS_Guidelines_Nov2011.pdf). Cost S-curves use the opposite, *non-exceedance* convention: confidence = P(cost ≤ value) — [GAO-18-158](https://www.gao.gov/assets/gao-18-158.pdf)
+
+**Communicating results**
+- GAO: decision-makers choose the confidence level; contingency is the difference from the point estimate — [GAO-20-195G](https://www.gao.gov/assets/gao-20-195g.pdf)
+- UK Uncertainty Toolkit:
+  - Do not present a range "with incomplete coverage as final analysis" if major uncertainties are excluded.
+  - Front-load two or three caveats.
+  - Round ("40% rather than 38.7%").
+  - Give ranges, not points.
 
   [Uncertainty Toolkit ch.6](https://analystsuncertaintytoolkit.github.io/UncertaintyWeb/chapter_6.html); [ch.4](https://rosiea1.github.io/UncertaintyWeb/chapter_4.html)
-- The same toolkit says tornado diagrams show the *sources* of uncertainty. Because they vary one factor at a time, they "can be misleading in complex models", for example when a bottleneck moves — [Uncertainty Toolkit ch.6](https://analystsuncertaintytoolkit.github.io/UncertaintyWeb/chapter_6.html)
-- NOAA: present uncertainty in the middle of the message, leading with what is known. Numbers tied to a decision threshold improved decisions in experiments. People misread concepts such as "100-year flood" — [NOAA Risk Communication Guide 2019](https://www.noaa.gov/sites/default/files/2022-08/Natural_Hazard_Risk_Communication_Practical_Guide.pdf). The National Research Council recommends maps or plots of 10/50/90% exceedance values and a "measuring stick" for evaluating forecasts — [NRC 2006](https://www.nationalacademies.org/read/11699/chapter/6)
-- Intelligence lexicon:
-  - Sherman Kent found that analysts read "serious possibility" as anything from 20% to 80%. This led to words of estimative probability.
-  - ICD 203 ranges: almost no chance 1–5%; very unlikely 5–20%; unlikely 20–45%; roughly even 45–55%; likely 55–80%; very likely 80–95%; almost certain 95–99%.
-  - The NATO AJP-2.1 bands differ: <10, 10–40, 40–60, 60–90, >90%.
-
-  [NATO STO MP-SAS-OCS-ORA-2019](https://publications.sto.nato.int/publications/STO%20Meeting%20Proceedings/STO-MP-SAS-OCS-ORA-2019/MP-SAS-OCS-ORA-2019-M-02-1.pdf); [RAND PE-A3490-2](https://www.rand.org/content/dam/rand/pubs/perspectives/PEA3400/PEA3490-2/RAND_PEA3490-2.pdf)
-- Duke et al. (2024), from experiments with 275, 796 and 510 participants: adding numeric ranges or a lexicon improved decision-makers' reading of probability phrases, but *not* of confidence levels. Telling them the *source* of the analyst's uncertainty improved the link between confidence and operational approval decisions — [Duke et al., J. Behav. Decis. Making 2024](https://onlinelibrary.wiley.com/doi/10.1002/bdm.2364)
-- In catastrophe insurance, communication centres on the EP curve, AAL and specific return periods (1-in-100, 1-in-200), plus deterministic Realistic Disaster Scenarios as narrative anchors — [NAIC](https://content.naic.org/cipr-topics/catastrophe-models-property); [Cat Modelling Good Practice](https://www.catriskcredentials.org/wp-content/uploads/2025/03/Industry-Good-Practice-for-CAT-modelling-under-SII1-1.pdf)
+- Verbal probability lexicon. ICD 203: almost no chance 1–5%, very unlikely 5–20%, unlikely 20–45%, roughly even 45–55%, likely 55–80%, very likely 80–95%, almost certain 95–99%. NATO AJP-2.1 uses different bands: <10, 10–40, 40–60, 60–90, >90%. Kent found that "serious possibility" was read as anywhere from 20% to 80% — [NATO STO 2019](https://publications.sto.nato.int/publications/STO%20Meeting%20Proceedings/STO-MP-SAS-OCS-ORA-2019/MP-SAS-OCS-ORA-2019-M-02-1.pdf)
+- Duke et al. (2024), using military-operation vignettes: adding numeric ranges improved understanding of probability but not of confidence. Explaining the *source* of the analyst's uncertainty improved how confidence was linked to operation-approval decisions — [J. Behav. Decis. Making 2024](https://onlinelibrary.wiley.com/doi/10.1002/bdm.2364)
 
 ### Inferences
-- For a naval briefing, a defensible format would have four parts:
-  1. A headline probability against a decision threshold, e.g. "P(carrier mission-killed) ≈ 15–25%".
-  2. An S-curve or exceedance curve of ships lost or leakers, marked at P10/P50/P90.
-  3. A tornado or Sobol bar chart of the top drivers.
-  4. Two or three front-loaded "not modelled" caveats, with verbal terms tied to ICD 203 bands.
-- Where epistemic uncertainty dominates (unknown Pk of a new ASM), show a p-box or a family of S-curves rather than a single curve (see Q6).
+These are my synthesis for the naval model.
+- **Outer-loop epistemic factors:** ASM Pk against each ship class; SAM and ESSM Pk; soft-kill and decoy effectiveness; enemy salvo size, timing and launch-platform mix; detection range in clutter.
+- **Inner-loop aleatory factors:** per-shot outcomes, target assignment, leaker damage, with a shared per-iteration environment factor that induces correlation.
+- **Report:**
+  - P(≥1 major combatant mission-killed)
+  - P(magazine exhausted before the threat is exhausted)
+  - ships lost at P10/P50/P90, with the convention stated
+  - mean losses in the worst 5% of runs (a tail metric)
+  - p-box bands
+  - Sobol or PRCC ranking of the epistemic drivers
+- **Verify** against Armstrong's closed-form mean and variance and the RAND layered formula before any calibration.
+- **Plausibility-check** aggregate expenditure against the Red Sea figure of about 2 interceptors per threat.
 
 ### Gaps
-- I found no empirical study of how naval or defence decision-makers specifically interpret Monte Carlo outputs. The evidence is from intelligence, weather and cost domains.
-- Good Judgment Project / IARPA ACE calibration evidence was not retrieved in this pass.
-
----
-
-## Q6. Transferable methodological best practices for a naval combat Monte Carlo model
-
-### Takeaway
-The evidence supports five core practices:
-1. Separate epistemic uncertainty (unknown Pk, unknown enemy doctrine) from aleatory uncertainty (shot-by-shot randomness) with nested two-loop Monte Carlo and p-boxes.
-2. Run global sensitivity analysis (Sobol, PRCC or space-filling designs), not one-at-a-time.
-3. Model dependence explicitly. Ignoring correlation can understate spread by tens of percent.
-4. Replicate enough to report percentile confidence intervals.
-5. Document intended use, input pedigree and un-modelled effects in a VV&A-style package.
-
-### Cited Findings
-
-**Epistemic vs aleatory: nested (two-loop) Monte Carlo**
-- Roy and Oberkampf (2011) represent epistemic uncertainty as intervals and aleatory uncertainty as probability distributions. For each outer-loop epistemic sample, aleatory uncertainty is propagated to give one CDF. The envelope of the M CDFs forms a **p-box**, which "expresses both epistemic and aleatory uncertainty in a way that does not confound the two". The result is an interval-valued probability — [Roy & Oberkampf, CMAME 2011](http://ftp.demec.ufpr.br/disciplinas/TM798/Artigos_seminarios/roy_oberkampf_2011-verification.pdf)
-- NASA's 2025 UQ course sets out the double-loop algorithm: outer loop i = 1..M samples the epistemic parameter from an interval; inner loop j = 1..N samples aleatory inputs; build a CDF for each i; take the min/max envelope. It contrasts this with Bayesian treatment, which puts probability distributions on epistemic inputs and runs a single loop — [NASA NESC Intro to UQ 2025](https://ntrs.nasa.gov/api/citations/20250006412/downloads/NESC_Academy_Intro_to_UQ_2025-06-25.pdf); [NASA UQ perspective 2024](https://ntrs.nasa.gov/api/citations/20240007433/downloads/boeing_uq.pdf)
-- A common classification rule: aleatory if the quantity "has a measurable frequency of occurrence", epistemic if it is a single occurrence — [NASA UQ perspective 2024](https://ntrs.nasa.gov/api/citations/20240007433/downloads/boeing_uq.pdf)
-- Mahadevan describes up to three loops (distribution type, then parameters, then values) and proposes flattening them with an auxiliary variable — [Riedmaier et al., Arch. Comput. Methods Eng. 2020](https://link.springer.com/article/10.1007/s11831-020-09473-7)
-- Parametric p-boxes give "a clear separation of aleatory and epistemic uncertainty": the distribution family is aleatory and the parameter intervals are epistemic — [Zhang 2020, Math. Probl. Eng.](https://onlinelibrary.wiley.com/doi/10.1155/2020/6068203)
-
-**Sensitivity analysis**
-- Saltelli et al. (2019) found that 34% of highly cited papers used one-at-a-time SA, and that "up to 65%" rely on inadequate methods. Uncertainty analysis was "unclear/absent" in 72%. As a result, "uncertainty is generally underestimated and sensitivity is wrongly estimated" — [Saltelli et al., Env. Modelling & Software 2019](https://www.sciencedirect.com/science/article/pii/S1364815218302822)
-- Saltelli (2006): for a scalar output, variance-based measures are "model free (also works for non-monotonic, non-additive models)" and reduce to standardised regression coefficients for linear models. OAT is justified only for linear models. PRCC is cited as an appropriate correlation/regression-based global method — [Saltelli et al., Sensitivity analysis practices](https://www.andreasaltelli.eu/file/repository/Sensitivity_analysis_practices.pdf)
-- Sobol indices capture interaction effects and allow factor subsets, but they require independent inputs and "vast numbers of model runs", or an emulator — [arXiv 2506.11471 review](https://arxiv.org/html/2506.11471)
-- Teaching checklist from Tarantola et al. (Risk Analysis 2026):
-  - explore globally, not OAT
-  - sample structures and problem framings, not just parameters
-  - never run the model just once, and use a Monte Carlo driver during model building to find bugs
-  - do not vary every factor by the same fixed percentage
-  - explain results in plain English
-
-  [Tarantola et al., Risk Analysis 2026](https://onlinelibrary.wiley.com/doi/10.1111/risa.70242?af=R)
-- Defence data farming practice:
-  - Nearly orthogonal Latin hypercubes (NOLH) handle up to 29 factors in 257 design points, with maximum pairwise correlation <0.05. Larger designs reach 100 factors in 512 points. A 29-factor 2^29 factorial would take "over 17 years" at one second per run.
-  - NOAB designs cover mixed discrete and continuous factors.
-  - "A design that ignores factors simply to reduce the number of design points is bad."
-
-  [Sanchez, Sánchez & Wan, WSC 2018](https://www.informs-sim.org/wsc18papers/includes/files/022.pdf); [Data Farming: Meanings and Methods, NPS 2022](https://calhoun.nps.edu/server/api/core/bitstreams/746200ab-3291-4554-b4f2-dc14c5890349/content); [Hernandez, Lucas & Carlyle 2012](https://faculty.nps.edu/mcarlyle/docs/hernandezLucasCarlyleTOMACS2012.pdf)
-- Crossing a decision-factor design with a noise-factor design allows "apples to apples" comparison of options across uncertainty — [Sanchez, WSC 2014](https://informs-sim.org/wsc14papers/includes/files/072.pdf)
-- FOI (Sweden) found a Latin hypercube (NONB) design more robust than A* or genetic-algorithm searches for simulating military operational plans — [FOI, Schubert & Hörling](https://foi.se/download/18.7fd35d7f166c56ebe0bffb4/1542623689557/A-comparative-study-between_FOI-S--4828--SE.pdf)
-
-**Correlated inputs**
-- GAO: "Correlation should never be ignored". Ignoring it will "understate the spread… resulting in a false sense of confidence" — [GAO-20-195G](https://www.gao.gov/assets/gao-20-195g.pdf). NASA: "assuming a correlation factor of zero is still a correlation assumption" — [NASA CEH App. J](https://www.nasa.gov/wp-content/uploads/2020/11/ceh_appj.pdf)
-- The DoD/NASA Joint Agency CSRUH recommends a **default correlation of 0.3**. In its five-element example, ignoring a 0.3 correlation understated the total standard deviation by 46% — [JA CSRUH](https://mosaicprojects.com.au/PDF-Gen/CSRUH.pdf)
-- Further evidence on default correlations:
-  - 30 elements assumed independent at a true correlation of 0.2 understates σ by about 60% ([ICEAA Advanced Cost Risk](http://www.iceaaonline.com/wp-content/uploads/2015/06/CEA-05-Risk-Analysis-Advanced.pdf))
-  - Smart's error-minimising "robust" default is higher, around 0.6 ([Smart 2013](https://www.iceaaonline.com/wp-content/uploads/2017/09/R2-9_Paper_RobustDefaultCorrelationForCostRiskAnalysis_Smart.pdf))
-  - Aerospace pairwise correlations are typically 0.3–0.6 ([NASA CEH App. G](https://www3.nasa.gov/sites/default/files/files/CEH_AppG.pdf))
-- Modelling shared **risk drivers** (one random factor applied to many elements) induces correlation naturally and avoids estimating pairwise matrices — [GAO-20-195G](https://www.gao.gov/assets/gao-20-195g.pdf); [AACE 57R-09](https://web.aacei.org/docs/default-source/toc/toc_57r-09.pdf)
-- Beyond linear correlation, tail dependence needs copulas, for example the Gumbel or t copula — [Donnelly & Embrechts](https://people.math.ethz.ch/~embrecht/ftp/CD_PE_devil_Jan10.pdf); [Smart, Beyond Correlation](https://www.iceaaonline.com/wp-content/uploads/2015/06/RI11-Paper-Smart-Beyond-Correlation.pdf)
-
-**Garbage-in / data pedigree / scope**
-- GAO: poorly executed or low-quality-data risk analysis gives management "a false sense of security". Focusing only on the risks the programme office cares about biases results — [GAO-20-195G](https://www.gao.gov/assets/gao-20-195g.pdf)
-- DoDI 5000.61 requires data sources with date stamps and metadata. NASA-7009 lists data and input pedigree as credibility factors — [DoDI 5000.61](https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodi/500061p.PDF); [NASA KSC](https://public.ksc.nasa.gov/MnS/FAQ)
-- Choose distributions that are open-ended (lognormal or Weibull) rather than triangular for cost — [NAOCON correlation overview](https://www.naocon.org/wp-content/uploads/An-Overview-of-Correlation.pdf)
-
-### Inferences
-These are my synthesis for the naval model and are not individually sourced.
-- **Two-loop design.** Outer loop: epistemic parameters such as ASM Pk against a given ship class, SAM Pk, seeker ECM susceptibility, enemy salvo size and doctrine, sampled as intervals (Latin hypercube or NOLH). Inner loop: aleatory per-engagement draws, with N in the thousands. Report a p-box (an envelope of S-curves) for key outputs, plus the epistemic-driver ranking from Sobol or PRCC on the outer loop.
-- **Dependence.** Use shared random factors for sea state, EW environment, crew readiness and sensor degradation, which affect all shots in a salvo. This creates realistic clustering of leakers, the analogue of default clustering. Test sensitivity to the dependence assumption, e.g. independent vs ρ = 0.3 vs ρ = 0.6.
-- **Reporting.** Report P10/P50/P90 with the direction of the convention stated, a tail metric (mean losses in the worst 5% of runs), the probability of magazine exhaustion, and Monte Carlo standard error or bootstrap confidence intervals on each reported percentile.
-- **Validation.** Before any naval historical comparison, cross-check against closed-form results: Hughes/Armstrong means and variances ([Armstrong 2005](https://pubsonline.informs.org/doi/10.1287/opre.1040.0195)) and the RAND layered-defence formula ([RAND MR-390](https://www.rand.org/content/dam/rand/pubs/monograph_reports/2005/RAND_MR390.pdf)). This is code verification in Oberkampf's sense.
-- **No ad hoc overrides.** Record every scenario rule. Run "Red free play" variants, the MC02 lesson.
-
-### Gaps
-- I did not retrieve explicit guidance on Monte Carlo sample size or convergence (e.g. how many iterations a given percentile precision needs) from a defence or NASA standard. The only defence examples are the 500 replications per design point in the NPS thesis and the RAND 100 × 64 runs.
-- I did not retrieve Marino et al. (2008) on the PRCC/eFAST methodology. PRCC is only mentioned via Saltelli 2006.
-- I did not find published guidance specific to sensitivity analysis on *categorical* doctrine choices (e.g. shoot-look-shoot vs shoot-shoot-look) beyond the NOAB designs.
+- No naval or defence standard was retrieved that specifies the Monte Carlo iteration count or convergence criteria. The only examples are 500 replications per design point (NPS) and 100 × 64 campaigns (RAND).
+- I did not retrieve Marino et al. (2008) PRCC/eFAST guidance, or Good Judgment calibration studies.
