@@ -1,0 +1,10 @@
+{
+  "skill": "tlp-training-orders",
+  "test_cases": [
+    {"input": "Згенеруй навчальний OPORD", "should_trigger": true},
+    {"input": "Зроби попереднє бойове розпорядження WARNORD", "should_trigger": true},
+    {"input": "Продовж збережений бойовий наказ, не генеруй спочатку", "should_trigger": true},
+    {"input": "Склади швидке бойове розпорядження SMESC", "should_trigger": true},
+    {"input": "Яка погода завтра в Києві?", "should_trigger": false}
+  ]
+}
