@@ -11,6 +11,13 @@ import {
   type MonteCarloSummary,
   type Rng,
 } from "./engine.ts";
+import {
+  DEFAULT_V2_PARAMS,
+  MISSILES,
+  V2_PROFILES,
+  missileDamage,
+  stayingPower,
+} from "./engine-v2.ts";
 
 function seeded(seed: number): Rng {
   let a = 0x9e3779b9;
@@ -281,5 +288,173 @@ describe("Monte Carlo — statistical properties", () => {
     }
     const rate = covered / reps;
     assert.ok(rate > 0.88 && rate < 0.995, `coverage ${rate}`);
+  });
+});
+
+
+function v2(cfg: BattleConfig): BattleConfig {
+  return { ...cfg, mechanics: "v2" };
+}
+
+function v2MirrorConfig(count: number, natoCrewD: CrewEffect = 0, rfCrewD: CrewEffect = 0): BattleConfig {
+  const cfg = v2(mirrorConfig(count, natoCrewD, rfCrewD));
+  cfg.v2 = { profiles: { gorshkov: V2_PROFILES.burke } };
+  return cfg;
+}
+
+function randomScenario(rng: Rng): BattleConfig {
+  const crews: CrewEffect[] = [0, 0.2, 0.8, 2.25];
+  const cfg = v2(defaultConfig());
+  cfg.nato = cfg.nato.map((l) => ({ ...l, count: Math.floor(rng() * 4) }));
+  cfg.rf = cfg.rf.map((l) => ({ ...l, count: Math.floor(rng() * 4) }));
+  cfg.seaState = rng();
+  cfg.maxSalvos = 1 + Math.floor(rng() * 10);
+  cfg.natoCrewD = crews[Math.floor(rng() * 4)]!;
+  cfg.rfCrewD = crews[Math.floor(rng() * 4)]!;
+  return cfg;
+}
+
+describe("mechanics v1 — regression", () => {
+  it("an explicit v1 flag reproduces the default engine draw for draw", () => {
+    const base = defaultConfig();
+    const flagged: BattleConfig = { ...defaultConfig(), mechanics: "v1" };
+    const a = seeded(20261211);
+    const b = seeded(20261211);
+    for (let i = 0; i < 500; i++) {
+      assert.deepEqual(simulateBattle(base, a), simulateBattle(flagged, b));
+    }
+  });
+});
+
+describe("mechanics v2 — calibration helpers", () => {
+  it("a Harpoon hit is the unit of damage and heavier missiles do more", () => {
+    assert.ok(Math.abs(missileDamage(MISSILES.harpoon) - 1) < 1e-12);
+    assert.ok(missileDamage(MISSILES.nsm) < missileDamage(MISSILES.exocet));
+    assert.ok(missileDamage(MISSILES.exocet) < missileDamage(MISSILES.kalibr));
+    assert.ok(missileDamage(MISSILES.oniks) < missileDamage(MISSILES.kh22));
+  });
+
+  it("staying power grows with displacement as its cube root", () => {
+    const small = { ...V2_PROFILES.burke, displacementT: 1000 };
+    const large = { ...V2_PROFILES.burke, displacementT: 8000 };
+    assert.ok(Math.abs(stayingPower(large) / stayingPower(small) - 2) < 1e-9);
+  });
+
+  it("one Harpoon-class hit usually puts a destroyer out of action", () => {
+    const s = stayingPower(V2_PROFILES.burke, DEFAULT_V2_PARAMS);
+    assert.ok(s > 1 && s < 1.5, `Burke staying power ${s}`);
+  });
+});
+
+describe("mechanics v2 — reproducibility and invariants", () => {
+  it("the same seed gives the same sequence of outcomes", () => {
+    const cfg = v2(defaultConfig());
+    const a = seeded(20261211);
+    const b = seeded(20261211);
+    for (let i = 0; i < 300; i++) {
+      assert.deepEqual(simulateBattle(cfg, a), simulateBattle(cfg, b));
+    }
+  });
+
+  it("does not mutate the config, its templates or the shared profiles", () => {
+    const cfg = v2(defaultConfig());
+    const before = JSON.stringify(cfg);
+    const profiles = JSON.stringify(V2_PROFILES);
+    run(cfg, 300, 3);
+    assert.equal(JSON.stringify(cfg), before);
+    assert.equal(JSON.stringify(V2_PROFILES), profiles);
+  });
+
+  it("every outcome is internally consistent across random scenarios", () => {
+    const rng = seeded(78);
+    for (let i = 0; i < 3000; i++) {
+      const cfg = randomScenario(rng);
+      assertConsistent(simulateBattle(cfg, rng), cfg);
+    }
+  });
+
+  it("an unopposed side wins without firing and empty forces draw", () => {
+    const rng = seeded(6);
+    const natoOnly = v2(defaultConfig());
+    natoOnly.rf = natoOnly.rf.map((l) => ({ ...l, count: 0 }));
+    const n = simulateBattle(natoOnly, rng);
+    assert.equal(n.outcomeClass, "nato_win");
+    assert.equal(n.salvos, 0);
+    const empty = v2(defaultConfig());
+    empty.nato = empty.nato.map((l) => ({ ...l, count: 0 }));
+    empty.rf = empty.rf.map((l) => ({ ...l, count: 0 }));
+    assert.equal(simulateBattle(empty, rng).outcomeClass, "nonlethal_draw");
+  });
+
+  it("anti-ship missiles never hit submarines or aircraft", () => {
+    const cfg = v2(defaultConfig());
+    cfg.nato = [{ templateId: "virginia", count: 2 }];
+    cfg.rf = [{ templateId: "tu22", count: 3 }];
+    const s = run(cfg, 2000, 13);
+    assert.equal(s.nonlethalDraws, s.trials);
+  });
+
+  it("submarines are lost only to ASW after revealing themselves", () => {
+    const cfg = v2(defaultConfig());
+    cfg.nato = [{ templateId: "burke", count: 1 }];
+    cfg.rf = [{ templateId: "kilo", count: 1 }];
+    const withAsw = run(cfg, 5000, 14);
+    assert.ok(withAsw.rfSurvivalRate < 1);
+    const noAsw = { ...cfg, v2: { params: { subExposure: 0 } } };
+    assert.equal(run(noAsw, 2000, 15).rfSurvivalRate, 1);
+  });
+
+  it("a surprised defender takes more hits than an alert one", () => {
+    const cfg = v2(defaultConfig());
+    cfg.nato = [{ templateId: "p8", count: 2 }];
+    cfg.rf = [{ templateId: "grigorovich", count: 1 }];
+    cfg.maxSalvos = 1;
+    const alert = run({ ...cfg, templates: { ...cfg.templates, grigorovich: { ...cfg.templates.grigorovich, sensors: 1 } } }, 10000, 16);
+    const blind = run({ ...cfg, templates: { ...cfg.templates, grigorovich: { ...cfg.templates.grigorovich, sensors: 0 } } }, 10000, 16);
+    assert.ok(blind.rfSurvivalRate < alert.rfSurvivalRate - 0.05, `${blind.rfSurvivalRate} vs ${alert.rfSurvivalRate}`);
+  });
+});
+
+describe("mechanics v2 — statistical properties", () => {
+  for (const n of [1, 4]) {
+    it(`identical ${n}×${n} forces give equal win rates (|z| < 4)`, () => {
+      const s = run(v2MirrorConfig(n), 20000, 2000 + n);
+      const z = diffZ(s);
+      assert.ok(Math.abs(z) < 4, `NATO ${s.natoWinRate} vs RF ${s.rfWinRate}, z = ${z.toFixed(2)}`);
+    });
+  }
+
+  it("swapping crew quality between sides mirrors the result", () => {
+    const a = run(v2MirrorConfig(3, 0.8, 0), 20000, 33);
+    const b = run(v2MirrorConfig(3, 0, 0.8), 20000, 34);
+    const diff = a.natoWinRate - b.rfWinRate;
+    const se = Math.sqrt(
+      (a.natoWinRate * (1 - a.natoWinRate) + b.rfWinRate * (1 - b.rfWinRate)) / 20000,
+    );
+    assert.ok(Math.abs(diff / se) < 4, `${a.natoWinRate} vs ${b.rfWinRate}`);
+  });
+
+  it("better NATO crews never lower the NATO win rate", () => {
+    const rates = ([0, 0.2, 0.8, 2.25] as const).map((d) => {
+      const cfg = v2(defaultConfig());
+      cfg.natoCrewD = d;
+      return run(cfg, 10000, 42).natoWinRate;
+    });
+    for (let i = 1; i < rates.length; i++) {
+      assert.ok(rates[i]! > rates[i - 1]!, `rates ${rates.join(", ")}`);
+    }
+  });
+
+  it("adding ships to one side does not hurt it", () => {
+    const small = v2MirrorConfig(2);
+    const big = v2MirrorConfig(2);
+    big.nato = [{ templateId: "burke", count: 4 }];
+    assert.ok(run(big, 10000, 53).natoWinRate > run(small, 10000, 54).natoWinRate + 0.05);
+  });
+
+  it("more interceptor channels never make a ship easier to kill", () => {
+    const base = v2MirrorConfig(2);
+    const strong: BattleConfig = { ...base, v2: { profiles: { ...base.v2!.profiles, burke: { ...V2_PROFILES.burke, channels: 6 } } } };
+    assert.ok(run(strong, 10000, 55).natoWinRate > run(base, 10000, 56).natoWinRate);
   });
 });
