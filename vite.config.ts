@@ -142,6 +142,15 @@ function authPopupPlugin(): Plugin {
   };
 }
 
+/**
+ * `CF_STATIC=1` builds a static SPA for Cloudflare Workers static assets
+ * (`wrangler.jsonc`, `npm run build:cf`): no Nitro server, and the shell is
+ * prerendered to `dist/client/index.html`. The simulation runs entirely in the
+ * browser, so nothing server-side is needed there. Without the flag the build
+ * is unchanged (Nitro, Vercel preset).
+ */
+const cfStatic = process.env.CF_STATIC === "1";
+
 // `0.0.0.0:8080` is the live-preview contract — don't change host/port.
 // The dev server starts once `src/router.tsx` and `src/routes/` exist — see
 // AGENTS.md § "First scaffold".
@@ -166,8 +175,12 @@ export default defineConfig(({ command, isPreview }) => ({
     // PWA head + ?install=1 tutorial page; runs before Start/Nitro.
     grokPwaPlugin(),
     tailwindcss(),
-    tanstackStart(),
-    ...(command === "build" || isPreview
+    tanstackStart(
+      cfStatic
+        ? { spa: { enabled: true, prerender: { outputPath: "/index.html", crawlLinks: false } } }
+        : undefined,
+    ),
+    ...(!cfStatic && (command === "build" || isPreview)
       ? [
           nitro({
             preset: "vercel",
