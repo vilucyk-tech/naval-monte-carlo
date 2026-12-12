@@ -3,6 +3,8 @@
  * Abstracted public characteristics — not official Harpoon data tables.
  */
 
+import { simulateBattleV2, type V2Params, type V2Profile } from "./engine-v2.ts";
+
 export type SideId = "nato" | "rf";
 
 export type NatoPlatformId =
@@ -56,7 +58,16 @@ export type BattleConfig = {
   natoCrewD: CrewEffect;
   /** Training / crew quality for РФ. */
   rfCrewD: CrewEffect;
+  /** Combat mechanics: v1 (original abstract rules, default) or v2 (per-missile chain calibrated on open sources). */
+  mechanics?: Mechanics;
+  /** v2 only: overrides of platform profiles and global parameters. */
+  v2?: {
+    profiles?: Partial<Record<PlatformId, V2Profile>>;
+    params?: Partial<V2Params>;
+  };
 };
+
+export type Mechanics = "v1" | "v2";
 
 /** Paper-style outcome taxonomy adapted to naval contact. */
 export type OutcomeClass =
@@ -497,6 +508,7 @@ export function simulateBattle(
   config: BattleConfig,
   rng: Rng = Math.random,
 ): BattleOutcome {
+  if (config.mechanics === "v2") return simulateBattleV2(config, rng);
   const nato = spawn("nato", config.nato, config.templates);
   const rf = spawn("rf", config.rf, config.templates);
   const natoStart = nato.length;

@@ -15,6 +15,7 @@ import {
   type BattleOutcome,
   type CrewEffect,
   type ForceLine,
+  type Mechanics,
   type MonteCarloSummary,
   type SideId,
 } from "@/lib/wargame/engine";
@@ -25,6 +26,11 @@ const CREW_OPTIONS: { value: CrewEffect; label: string }[] = [
   { value: 0.2, label: "d=0.2 (малий)" },
   { value: 0.8, label: "d=0.8 (великий)" },
   { value: 2.25, label: "d=2.25 (~95%)" },
+];
+
+const MECHANICS_OPTIONS: { value: Mechanics; label: string }[] = [
+  { value: "v1", label: "v1 (класична)" },
+  { value: "v2", label: "v2 (доказова)" },
 ];
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -217,6 +223,30 @@ function Home() {
             <span className="font-mono text-xs tabular-nums text-faint">
               {(config.seaState * 100).toFixed(0)}%
             </span>
+          </label>
+
+          <label className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            <span className="font-display font-semibold uppercase tracking-wide text-ink">
+              Механіка
+            </span>
+            <select
+              className="h-11 max-w-[11rem] rounded-[var(--radius-sm)] border border-line bg-surface-raised px-2 font-mono text-xs text-ink"
+              value={config.mechanics ?? "v1"}
+              disabled={running}
+              onChange={(e) => {
+                invalidateResults();
+                setConfig((c) => ({
+                  ...c,
+                  mechanics: e.target.value as Mechanics,
+                }));
+              }}
+            >
+              {MECHANICS_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
           </label>
 
           <label className="flex flex-wrap items-center gap-2 text-sm text-muted">
