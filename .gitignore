@@ -5,6 +5,7 @@ node_modules/
 .env.*
 
 .vercel/
+standalone/dist/
 screenshots/
 .grok/preview.log
 .grok/preview.pid
