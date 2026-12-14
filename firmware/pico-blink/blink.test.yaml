@@ -1,0 +1,27 @@
+name: Pi Pico blink
+version: 1
+author: naval-monte-carlo
+
+steps:
+  - wait-serial: 'Blink start'
+  # Two full cycles: the LED pin must follow the reported state.
+  - wait-serial: 'LED on'
+  - expect-pin:
+      part-id: pico
+      pin: GP25
+      value: 1
+  - wait-serial: 'LED off'
+  - expect-pin:
+      part-id: pico
+      pin: GP25
+      value: 0
+  - wait-serial: 'LED on'
+  - expect-pin:
+      part-id: pico
+      pin: GP25
+      value: 1
+  - wait-serial: 'LED off'
+  - expect-pin:
+      part-id: pico
+      pin: GP25
+      value: 0

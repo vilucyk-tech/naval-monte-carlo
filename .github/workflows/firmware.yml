@@ -1,0 +1,81 @@
+name: Firmware - build and test on Wokwi
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'firmware/pico-blink/**'
+      - '.github/workflows/firmware.yml'
+  pull_request:
+    paths:
+      - 'firmware/pico-blink/**'
+      - '.github/workflows/firmware.yml'
+
+env:
+  FW_DIR: firmware/pico-blink
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      # Absolute path: a literal "~" in env is not expanded by CMake.
+      PICO_SDK_PATH: /home/runner/pico/pico-sdk
+      SDK_VERSION: 1.5.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Pico SDK
+        id: cache-pico-sdk
+        uses: actions/cache@v4
+        with:
+          path: ~/pico
+          key: ${{ runner.os }}-pico-sdk-${{ env.SDK_VERSION }}
+
+      - name: Set up the toolchain
+        run: |
+          sudo apt-get update
+          # libstdc++-arm-none-eabi-newlib: C++ headers the SDK needs (new_delete.cpp)
+          sudo apt-get install -y --no-install-recommends \
+            cmake build-essential gcc-arm-none-eabi \
+            libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+
+      - name: Set up the Pi Pico SDK
+        if: steps.cache-pico-sdk.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/pico
+          cd ~/pico
+          git clone https://github.com/raspberrypi/pico-sdk.git --depth 1 --branch "${SDK_VERSION}"
+          cd pico-sdk && git submodule update --init --depth 1
+
+      - name: Compile firmware
+        working-directory: ${{ env.FW_DIR }}
+        run: |
+          cmake -S . -B build
+          cmake --build build -j"$(nproc)"
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: ${{ env.FW_DIR }}/build/blink.*
+          if-no-files-found: error
+
+  test-on-wokwi:
+    runs-on: ubuntu-24.04
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download firmware
+        uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: ${{ env.FW_DIR }}/build
+
+      - name: Test Pi Pico blink on Wokwi
+        uses: wokwi/wokwi-ci-action@v1
+        with:
+          token: ${{ secrets.WOKWI_CLI_TOKEN }}
+          path: ${{ env.FW_DIR }}   # directory with wokwi.toml, relative to repo root
+          timeout: 3000             # ms of simulated time
+          scenario: 'blink.test.yaml'
